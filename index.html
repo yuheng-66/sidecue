@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<title>AI Interview Helper</title>
+<title>Personal Interview Copilot</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -165,6 +165,36 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 .vol-meter{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;border:1px solid var(--border)}
 .vol-bar{height:100%;width:0%;background:var(--green);transition:width 0.1s;border-radius:2px}
 #transcriptLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted2);font-family:var(--mono);background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;min-height:60px}
+
+/* COPILOT MODE BAR & STRUCTURED OUTPUT */
+.copilot-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.copilot-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:2px}
+.copilot-mode-btn{background:transparent;border:1px solid transparent;border-radius:5px;color:var(--muted2);font-family:var(--mono);font-size:10px;font-weight:600;padding:5px 6px;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
+.copilot-mode-btn:hover{color:var(--text)}
+.copilot-mode-btn.active-caption{background:rgba(0,212,255,0.12);border-color:rgba(0,212,255,0.45);color:var(--accent)}
+.copilot-mode-btn.active-practice{background:rgba(124,106,247,0.16);border-color:rgba(124,106,247,0.55);color:#c4b5fd}
+.copilot-card{display:flex;flex-direction:column;gap:8px}
+.copilot-sec-label{font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:2px}
+.copilot-en{font-size:11.5px;color:var(--muted2);line-height:1.5}
+.copilot-zh{font-size:13.5px;font-weight:500;color:#ffffff;line-height:1.6}
+.copilot-points{margin:2px 0 0 16px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#e9d5ff;line-height:1.5}
+.copilot-caption-note{font-family:var(--mono);font-size:9px;color:var(--muted);border-top:1px solid var(--border);padding-top:5px}
+.latency-tag{font-family:var(--mono);font-size:8px;padding:1px 5px;border-radius:4px;border:1px solid rgba(0,229,160,0.3);color:var(--green);margin-left:4px}
+.btn-sample{background:transparent;border:1px solid var(--border);border-radius:var(--r);color:var(--muted2);font-family:var(--mono);font-size:10px;padding:0 8px;height:32px;cursor:pointer;flex-shrink:0;transition:all .2s;-webkit-app-region:no-drag}
+.btn-sample:hover{color:var(--accent);border-color:var(--accent)}
+
+/* MOBILE COMPANION PANE */
+#mobilePane{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:14px;gap:10px;min-height:0}
+#mobilePane.hidden{display:none!important}
+.companion-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px}
+.companion-url-row{display:flex;gap:6px;align-items:center}
+.companion-url-row input{flex:1;font-size:10px;padding:6px 8px}
+.warn-box{background:rgba(255,209,102,0.08);border:1px solid rgba(255,209,102,0.28);border-radius:var(--r);padding:8px 10px;font-size:10.5px;color:#fde68a;line-height:1.45}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn-secondary{padding:8px 10px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:var(--r);font-family:var(--mono);font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{padding:8px 10px;background:rgba(255,95,109,0.1);color:var(--red);border:1px solid rgba(255,95,109,0.4);border-radius:var(--r);font-family:var(--mono);font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
+.btn-danger:hover{background:rgba(255,95,109,0.2)}
 </style>
 </head>
 <body>
@@ -172,7 +202,7 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 
 <!-- HEADER -->
 <div class="header">
-  <div class="logo"><div class="logo-ring"></div>AI INTERVIEW HELPER <span style="color:var(--muted);font-size:10px;margin-left:2px">v3</span></div>
+  <div class="logo"><div class="logo-ring"></div>INTERVIEW COPILOT <span style="color:var(--muted);font-size:10px;margin-left:2px">v0.1</span></div>
   <div class="header-right">
     <span id="providerIndicator" style="font-family:var(--mono);font-size:9px;color:var(--muted);display:none"></span>
     <span class="badge" id="badge">READY</span>
@@ -184,16 +214,40 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 <div class="tabs">
   <button class="tab active" data-tab="chat">Chat</button>
   <button class="tab" data-tab="audio">Audio</button>
+  <button class="tab" data-tab="mobile">Mobile</button>
+</div>
+
+<!-- COPILOT MODE BAR -->
+<div class="copilot-bar">
+  <div class="copilot-toggle" id="copilotModeSwitch" role="group" aria-label="Copilot Mode">
+    <button class="copilot-mode-btn active-caption" data-cmode="caption-only" title="Default for real meetings: English caption + zh-TW translation only, no answer suggestions">Caption Only</button>
+    <button class="copilot-mode-btn" data-cmode="practice" title="For mock or explicitly authorized interviews: adds 2-3 English talking points grounded in your profile">Practice Hints</button>
+  </div>
 </div>
 
 <!-- ══ CHAT PANE ══ -->
 <div id="chatPane">
   <div id="settingsPanel">
-    <div class="section-label">AI Providers</div>
+    <div class="section-label">AI Providers (Cloud Gemini First)</div>
     <div class="api-grid">
-      <!-- Groq — PRIMARY recommended -->
+      <!-- Gemini — PRIMARY cloud model -->
       <div class="api-row">
-        <span class="api-label"><span class="provider-dot dot-groq"></span>Groq ⭐</span>
+        <span class="api-label"><span class="provider-dot dot-gemini"></span>Gemini ⭐</span>
+        <div class="key-wrap"><input type="password" id="keyGemini" placeholder="AIza..." oninput="updateKeyStatus('gemini',this.value)"/><span class="key-status inactive" id="ks-gemini"></span></div>
+        <select id="modelGemini">
+          <option value="gemini-2.5-flash" selected>2.5 Flash ⚡</option>
+          <option value="gemini-2.5-flash-lite">2.5 Flash-Lite</option>
+          <option value="gemini-flash-latest">Flash Latest</option>
+          <option value="gemini-2.0-flash">2.0 Flash</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="btn-test" id="btnTestGemini" style="white-space:nowrap">🔌 Test Gemini API</button>
+        <div id="geminiTestResult" style="font-family:var(--mono);font-size:9.5px;color:var(--muted2);word-break:break-word"></div>
+      </div>
+      <!-- Groq -->
+      <div class="api-row">
+        <span class="api-label"><span class="provider-dot dot-groq"></span>Groq</span>
         <div class="key-wrap"><input type="password" id="keyGroq" placeholder="gsk_..." oninput="updateKeyStatus('groq',this.value)"/><span class="key-status inactive" id="ks-groq"></span></div>
         <select id="modelGroq">
           <option value="openai/gpt-oss-20b">GPT-OSS 20B ⚡</option>
@@ -209,16 +263,6 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
           <option value="claude-sonnet-5-5">Sonnet 5.5</option>
           <option value="claude-haiku-4-5-20251001">Haiku 4.5 ⚡</option>
           <option value="claude-opus-5-5">Opus 5.5 🧠</option>
-        </select>
-      </div>
-      <!-- Gemini — FREE tier -->
-      <div class="api-row">
-        <span class="api-label"><span class="provider-dot dot-gemini"></span>Gemini <span style="color:var(--green);font-size:8px">FREE</span></span>
-        <div class="key-wrap"><input type="password" id="keyGemini" placeholder="AIza..." oninput="updateKeyStatus('gemini',this.value)"/><span class="key-status inactive" id="ks-gemini"></span></div>
-        <select id="modelGemini">
-          <option value="gemini-flash-latest">Flash (latest) ⚡</option>
-          <option value="gemini-2.5-flash">2.5 Flash</option>
-          <option value="gemini-flash-lite-latest">Flash-Lite (fastest) FREE</option>
         </select>
       </div>
       <!-- OpenAI -->
@@ -272,18 +316,18 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
     </div>
 
     <div class="divider"></div>
-    <div class="section-label">Your Profile</div>
+    <div class="section-label">Academic Profile (Editable)</div>
     <div class="field">
-      <label>Position / Role applying for</label>
-      <input type="text" id="position" placeholder="e.g. Python Developer, Frontend Engineer"/>
+      <label>Target Program / Role</label>
+      <input type="text" id="position" placeholder="e.g. 2027 Fall MS in ECE / AI / ML / Data Science"/>
     </div>
     <div class="field">
-      <label>Resume / Key experience &amp; skills</label>
-      <textarea id="resume" placeholder="Paste your experience, skills, projects..."></textarea>
+      <label>CV / SOP / Research Interests (plain text — sent ONLY in Practice mode)</label>
+      <textarea id="resume" style="min-height:92px" placeholder="Paste your verified education, coursework, projects, or SOP notes. Never invent claims."></textarea>
     </div>
     <div class="field">
-      <label>AI Instructions (micro-prompt)</label>
-      <textarea id="customPrompt" style="min-height:72px" placeholder="e.g. Answer naturally, like a confident human. Keep answers concise unless it's a coding question."></textarea>
+      <label>Additional Instructions (optional)</label>
+      <textarea id="customPrompt" style="min-height:56px" placeholder="e.g. Keep Traditional Chinese concise and preserve English ML terms like transformer, gradient descent."></textarea>
     </div>
     <button class="btn-primary" id="btnSaveSettings">✓ Save &amp; Start Session</button>
     
@@ -297,14 +341,17 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
       <div class="hk" style="grid-column:1/-1"><span>Move window</span><kbd>Ctrl+Alt+Arrow keys</kbd></div>
       <div class="hk" style="grid-column:1/-1;border-color:rgba(255,95,109,0.35);background:rgba(255,95,109,0.06)"><span style="color:var(--red)">Full shutdown</span><kbd style="color:var(--red);border-color:rgba(255,95,109,0.5)">Ctrl+Shift+Q</kbd></div>
     </div>
-    <div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center">🛡 INVISIBLE to screen sharing</div>
+    <div style="font-family:var(--mono);font-size:9px;color:var(--muted2);text-align:center;line-height:1.45">
+      Default: Caption &amp; zh-TW Translation Only · Ask consent before capturing others' audio · No auto speech output
+    </div>
   </div>
 
   <div id="chatMessages"></div>
 
   <div class="chat-input-bar">
     <button class="btn-clear-chat" id="btnClearChat" title="Clear">↩</button>
-    <textarea id="userInput" placeholder="Ask a follow-up question..." rows="1"></textarea>
+    <button class="btn-sample" id="btnSampleQ" title="Run a sample English interview question">Sample</button>
+    <textarea id="userInput" placeholder="Paste or type an English question..." rows="1"></textarea>
     <button class="btn-send" id="btnSend">↑</button>
   </div>
 </div>
@@ -312,15 +359,17 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 <!-- ══ AUDIO PANE ══ -->
 <div id="audioPane" class="hidden">
 
-  <div class="section-label">Groq API Key (Whisper + LLM)</div>
+  <div class="section-label">Voice Transcription Provider</div>
+  <div style="font-size:10px;color:var(--muted2);line-height:1.45">
+    Uses <span style="color:#4285f4">Gemini API</span> (from Chat tab) directly for both audio transcription and translation/hints. Optional Groq key below enables Groq Whisper fallback.
+  </div>
   <div class="api-row api-row-2col">
-    <span class="api-label"><span class="provider-dot dot-groq"></span>Groq Key</span>
+    <span class="api-label"><span class="provider-dot dot-groq"></span>Groq (Opt.)</span>
     <div class="key-wrap">
-      <input type="password" id="keyGroqAudio" placeholder="gsk_..." oninput="updateKeyStatus('groq',this.value);syncGroqKey(this.value)"/>
+      <input type="password" id="keyGroqAudio" placeholder="gsk_... (optional)" oninput="updateKeyStatus('groq',this.value);syncGroqKey(this.value)"/>
       <span class="key-status inactive" id="ks-groq-audio"></span>
     </div>
   </div>
-  <div style="font-size:10px;color:var(--muted2)">Free at <span style="color:#f55036">console.groq.com</span> — used for both Whisper transcription AND LLM. If no Groq key is set, voice transcription will automatically try OpenAI Whisper or Gemini (keys from the Chat tab).</div>
 
   <div class="divider"></div>
 
@@ -413,8 +462,53 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
   <div id="transcriptLog"><span style="color:var(--muted)">Transcriptions will appear here...</span></div>
 </div>
 
+<!-- ══ MOBILE COMPANION PANE ══ -->
+<div id="mobilePane" class="hidden">
+  <div class="section-label">Read-Only Mobile Companion (iPhone / iPad Safari)</div>
+  <div class="warn-box">
+    Local server binds to <strong>127.0.0.1 (localhost)</strong> by default. Opting in to LAN Wi-Fi serves unencrypted HTTP on your local network — use only on a trusted private Wi-Fi. API keys, full CV/SOP, and disk logs are never sent or saved.
+  </div>
+
+  <div class="companion-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px">
+      <span id="companionStatusText" style="color:var(--muted2)">Status: STOPPED</span>
+      <span id="companionClientsText" style="color:var(--muted)">0 connected</span>
+    </div>
+
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+      <input type="checkbox" id="companionLanOptIn" style="width:auto" />
+      Allow LAN Wi-Fi access (opt-in, bind 0.0.0.0 for iPhone/iPad on same Wi-Fi)
+    </label>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btnCompanionStart" style="padding:8px 10px">▶ Start Companion</button>
+      <button class="btn-danger" id="btnCompanionStop">■ Stop Server</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="btnCompanionRotate">🔑 Rotate Token</button>
+      <button class="btn-secondary" id="btnCompanionPreview">🧪 Push Sample Fixture</button>
+    </div>
+  </div>
+
+  <div id="companionLinksBox" class="companion-box" style="display:none">
+    <div class="section-label">Pairing Links (Token Required)</div>
+    <div class="field">
+      <label>This Computer (Localhost)</label>
+      <div class="companion-url-row">
+        <input type="text" id="companionLocalUrl" readonly />
+        <button class="btn-test" id="btnCopyLocalUrl">Copy</button>
+      </div>
+    </div>
+    <div class="field" id="companionLanSection" style="display:none">
+      <label>Same Wi-Fi (Open in iPhone / iPad Safari)</label>
+      <div id="companionLanList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+</div>
+
 </div><!-- #app -->
 
+<script src="./lib/copilot-protocol.js"></script>
 <script>
 // ══════════════════════════════════════════════
 //  CONFIG & STATE
@@ -423,13 +517,16 @@ let config = {
   keyGroq:'', keyAnthropic:'', keyGemini:'', keyOpenAI:'', keyDeepseek:'', keyZai:'',
   modelGroq:'openai/gpt-oss-20b',
   modelAnthropic:'claude-sonnet-5-5',
-  modelGemini:'gemini-flash-latest',
+  modelGemini:'gemini-2.5-flash',
   modelOpenAI:'gpt-4o-mini',
   modelDeepseek:'deepseek-chat',
   modelZai:'glm-4.5-flash',
   primaryProvider:'gemini',
-  providerOrder:[],
-  position:'', resume:'', customPrompt:'',
+  providerOrder:['gemini'],
+  copilotMode: CopilotProtocol.DEFAULT_MODE, // 'caption-only' (default) | 'practice'
+  position: CopilotProtocol.DEFAULT_POSITION,
+  resume: CopilotProtocol.DEFAULT_ACADEMIC_PROFILE,
+  customPrompt:'',
   audioDeviceId:'',
   diarize: false,
   interviewerDeviceId:'',
@@ -437,7 +534,8 @@ let config = {
   settingsOpen: true,
   silenceThresh: 1800,
   answerMode: 'manual',   // 'manual' = tap to start / tap to stop, 'auto' = answer on every pause
-  whisperLang: '',
+  whisperLang: 'en',
+  companionLanOptIn: false,
   ollamaEnabled: false,
   ollamaModel: 'llama3.1:8b',
   ollamaUrl: 'http://localhost:11434'
@@ -488,6 +586,7 @@ let userSpeaking  = false;
 // ── DOM refs ──
 const chatPaneEl      = document.getElementById('chatPane');
 const audioPaneEl     = document.getElementById('audioPane');
+const mobilePaneEl    = document.getElementById('mobilePane');
 const settingsPanelEl = document.getElementById('settingsPanel');
 const chatMessagesEl  = document.getElementById('chatMessages');
 const badgeEl         = document.getElementById('badge');
@@ -495,8 +594,25 @@ const btnSave         = document.getElementById('btnSaveSettings');
 const btnToggleSet    = document.getElementById('btnToggleSettings');
 const btnSend         = document.getElementById('btnSend');
 const btnClear        = document.getElementById('btnClearChat');
+const btnSampleQ      = document.getElementById('btnSampleQ');
 const userInput       = document.getElementById('userInput');
 const volBar          = document.getElementById('volBar');
+
+let lastFeedState = {
+  id: 'init',
+  timestamp: Date.now(),
+  mode: CopilotProtocol.DEFAULT_MODE,
+  status: 'READY',
+  speaker: '',
+  question_en: '',
+  translation_zh_tw: '',
+  talking_points_en: [],
+  latency_ms: null,
+  provider: '',
+  model: '',
+  is_sample: false
+};
+let sampleIdx = 0;
 
 // ══════════════════════════════════════════════
 //  INIT — load saved config
@@ -508,6 +624,9 @@ try {
   if (!Array.isArray(saved.providerOrder) && saved.primaryProvider) {
     config.providerOrder = [saved.primaryProvider, ...ORDERABLE_PROVIDERS.filter(p => p !== saved.primaryProvider)];
   }
+  config.copilotMode = CopilotProtocol.normalizeMode(config.copilotMode);
+  if (saved.position === undefined) config.position = CopilotProtocol.DEFAULT_POSITION;
+  if (saved.resume === undefined)   config.resume   = CopilotProtocol.DEFAULT_ACADEMIC_PROFILE;
   // Drop outdated Anthropic model ids that no longer exist (would 400).
   if (['claude-sonnet-4-6', 'claude-opus-4-6'].includes(config.modelAnthropic)) {
     config.modelAnthropic = 'claude-sonnet-5-5';
@@ -521,6 +640,8 @@ try {
     const el = document.getElementById(id);
     if (el && config[id] !== undefined) el.value = config[id];
   });
+  const lanChk = document.getElementById('companionLanOptIn');
+  if (lanChk) lanChk.checked = !!config.companionLanOptIn;
   const ollamaChk = document.getElementById('ollamaEnabled');
   if (ollamaChk) ollamaChk.checked = !!config.ollamaEnabled;
 
@@ -673,11 +794,62 @@ function onPriorityChanged() {
 function switchTab(name) {
   activeTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-  chatPaneEl.classList.toggle('hidden',  name !== 'chat');
-  audioPaneEl.classList.toggle('hidden', name !== 'audio');
+  chatPaneEl.classList.toggle('hidden',   name !== 'chat');
+  audioPaneEl.classList.toggle('hidden',  name !== 'audio');
+  mobilePaneEl.classList.toggle('hidden', name !== 'mobile');
   btnToggleSet.style.display = name === 'chat' ? '' : 'none';
+  if (name === 'mobile') refreshCompanionStatus();
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// ══════════════════════════════════════════════
+//  COPILOT MODE — Caption Only (default) vs Practice Hints
+// ══════════════════════════════════════════════
+function applyCopilotModeUI() {
+  const mode = CopilotProtocol.normalizeMode(config.copilotMode);
+  config.copilotMode = mode;
+  document.querySelectorAll('#copilotModeSwitch .copilot-mode-btn').forEach(b => {
+    b.classList.remove('active-caption', 'active-practice');
+    if (b.dataset.cmode === mode) {
+      b.classList.add(mode === 'practice' ? 'active-practice' : 'active-caption');
+    }
+  });
+}
+
+function setCopilotMode(mode) {
+  const next = CopilotProtocol.normalizeMode(mode);
+  if (config.copilotMode === next) return;
+  config.copilotMode = next;
+  saveConfig();
+  applyCopilotModeUI();
+  addSysMsg(next === 'practice'
+    ? '🎯 Mode switched: Practice Hints (mock / authorized only — profile grounded, max 3 English talking points)'
+    : '💬 Mode switched: Caption & zh-TW Translation Only (suggestions hidden)');
+  publishCompanionState({
+    ...lastFeedState,
+    id: lastFeedState.id,
+    mode: next,
+    talking_points_en: next === 'practice' ? lastFeedState.talking_points_en : [],
+    timestamp: Date.now()
+  });
+}
+
+document.querySelectorAll('#copilotModeSwitch .copilot-mode-btn')
+  .forEach(b => b.addEventListener('click', () => setCopilotMode(b.dataset.cmode)));
+applyCopilotModeUI();
+
+function publishCompanionState(partial) {
+  const merged = CopilotProtocol.sanitizeFeedPayload({
+    ...lastFeedState,
+    ...partial,
+    mode: CopilotProtocol.normalizeMode(partial?.mode || config.copilotMode),
+    timestamp: partial?.timestamp || Date.now()
+  });
+  lastFeedState = merged;
+  if (window.electron && typeof window.electron.companionPublish === 'function') {
+    try { window.electron.companionPublish(merged); } catch (_) {}
+  }
+}
 
 // ══════════════════════════════════════════════
 //  SETTINGS TOGGLE
@@ -816,22 +988,12 @@ async function toggleRecord() {
 //  SYSTEM PROMPT
 // ══════════════════════════════════════════════
 function buildSystemPrompt() {
-  let s = `You are a real-time interview assistant helping the user during a live job interview.
-
-Rules:
-- ALWAYS reply in the SAME LANGUAGE as the question (Russian → Russian, Ukrainian → Ukrainian, English → English). Mixed → match the dominant language.
-- Sound like a confident, experienced human professional. No AI phrases, no buzzwords.
-- Use first person ("I worked on...", "In my experience...").
-- Coding tasks: provide working, clean code with a brief explanation.
-- Behavioral questions: natural, concise answer. STAR format if needed but don't be robotic.
-- Keep answers appropriately brief — 2-4 sentences unless depth is clearly needed. Do NOT pad answers.
-- If you're asked about resume/experience — give specific, confident answers using the provided background.
-- IMPORTANT: Be concise. Short clear answers save tokens and are better for interviews.`;
-
-  if (config.position)     s += `\n\nRole being interviewed for: ${config.position}`;
-  if (config.resume)       s += `\n\nCandidate background (use for personalized answers):\n${config.resume}`;
-  if (config.customPrompt) s += `\n\nAdditional instructions:\n${config.customPrompt}`;
-  return s;
+  return CopilotProtocol.buildCopilotSystemPrompt({
+    mode: config.copilotMode,
+    position: config.position,
+    academicProfile: config.resume,
+    customPrompt: config.customPrompt
+  });
 }
 
 // ══════════════════════════════════════════════
@@ -886,18 +1048,58 @@ async function runAIExchange(opts = {}) {
   isThinking = true;
   if (btnSend) btnSend.disabled = true;
 
+  const activeMode = CopilotProtocol.normalizeMode(config.copilotMode);
+  const rawQuestionEn = String(opts.questionEn || opts.content || '').trim();
   const userMsg = opts.userMsg || { role: 'user', content: opts.content || '' };
   messages.push(userMsg);
   trimMessages();
 
+  const exchangeId = 'msg-' + Date.now();
+  const startedAt = performance.now();
   const thinking = addThinking();
   setStatus('THINKING', 'thinking');
+  publishCompanionState({
+    id: exchangeId,
+    mode: activeMode,
+    status: 'THINKING',
+    speaker: opts.speaker || '',
+    question_en: rawQuestionEn,
+    translation_zh_tw: '正在翻譯與整理中…',
+    talking_points_en: [],
+    latency_ms: null,
+    is_sample: Boolean(opts.isSample)
+  });
+
   try {
-    const { text, provider, model } = await askAI(messages);
+    const { text, provider, model } = await askAI(messages, { expectJson: !opts.rawMarkdown });
+    const latencyMs = Math.round(performance.now() - startedAt);
     messages.push({ role: 'assistant', content: text });
     trimMessages();
     thinking.remove();
-    addAIMessage(text, provider, model);
+
+    if (opts.rawMarkdown) {
+      addAIMessage(text, provider, model, latencyMs);
+    } else {
+      const parsed = CopilotProtocol.parseCopilotResponse(text, {
+        fallbackQuestionEn: rawQuestionEn,
+        mode: activeMode
+      });
+      addCopilotMessage(parsed, provider, model, latencyMs);
+      publishCompanionState({
+        id: exchangeId,
+        mode: parsed.mode,
+        status: 'DONE',
+        speaker: opts.speaker || '',
+        question_en: parsed.question_en,
+        translation_zh_tw: parsed.translation_zh_tw,
+        talking_points_en: parsed.talking_points_en,
+        latency_ms: latencyMs,
+        provider,
+        model,
+        is_sample: Boolean(opts.isSample)
+      });
+    }
+
     if (opts.successStatus) {
       setStatus(opts.successStatus[0], opts.successStatus[1]);
       setTimeout(() => setStatus(idle[0], idle[1]), 2000);
@@ -910,6 +1112,14 @@ async function runAIExchange(opts = {}) {
     if (i >= 0) messages.splice(i, 1);
     addError(err.message);
     setStatus('ERROR', 'error');
+    publishCompanionState({
+      id: exchangeId,
+      mode: activeMode,
+      status: 'ERROR',
+      question_en: rawQuestionEn,
+      translation_zh_tw: '處理失敗：' + String(err.message || 'Unknown error').slice(0, 160),
+      talking_points_en: []
+    });
     setTimeout(() => setStatus(idle[0], idle[1]), 3000);
   } finally {
     isThinking = false;
@@ -917,7 +1127,7 @@ async function runAIExchange(opts = {}) {
   }
 }
 
-async function askAI(msgs) {
+async function askAI(msgs, opts = {}) {
   // Keep a bit more context for follow-ups. Drop empty turns: every provider rejects a
   // message without text with a 400, and one bad turn would break the whole chat.
   const trimmed = msgs.slice(-6).filter(m => m._image || (typeof m.content === 'string' && m.content.trim()));
@@ -943,7 +1153,7 @@ async function askAI(msgs) {
         const key = getKey(provider);
         if (!key) continue;
         model = getModel(provider);
-        result = await callProvider(provider, key, model, trimmed);
+        result = await callProvider(provider, key, model, trimmed, opts);
       }
       // A blank answer (e.g. a reasoning model that used its whole budget thinking) must not
       // reach the chat history — treat it as a failure and try the next provider.
@@ -980,10 +1190,10 @@ async function callOllama(model, msgs) {
   throw new Error('Ollama: unexpected response — model installed? (ollama pull ' + model + ')');
 }
 
-async function callProvider(p, k, m, msgs) {
+async function callProvider(p, k, m, msgs, opts = {}) {
   if (p === 'groq')      return callGroq(k, m, msgs);
   if (p === 'anthropic') return callAnthropic(k, m, msgs);
-  if (p === 'gemini')    return callGemini(k, m, msgs);
+  if (p === 'gemini')    return callGemini(k, m, msgs, opts);
   if (p === 'openai')    return callOpenAI(k, m, msgs);
   if (p === 'deepseek')  return callDeepseek(k, m, msgs);
   if (p === 'zai')       return callZai(k, m, msgs);
@@ -1028,7 +1238,7 @@ async function callAnthropic(key, model, msgs) {
   return text;
 }
 
-async function callGemini(key, model, msgs) {
+async function callGemini(key, model, msgs, opts = {}) {
   const contents = [];
   for (const m of msgs) {
     const role = m.role === 'assistant' ? 'model' : 'user';
@@ -1039,14 +1249,38 @@ async function callGemini(key, model, msgs) {
       contents[contents.length - 1].parts.push(...parts);
     else contents.push({ role, parts });
   }
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ system_instruction: { parts: [{ text: buildSystemPrompt() }] }, contents, generationConfig: { maxOutputTokens: 1200 } })
-  });
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const sendReq = async (disableThinking) => {
+    const body = CopilotProtocol.buildGeminiRequestBody({
+      model,
+      systemPrompt: buildSystemPrompt(),
+      contents,
+      expectJson: opts.expectJson !== false,
+      disableThinking
+    });
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body)
+    });
+  };
+
+  let res = await sendReq(true);
+  if (!res.ok && res.status === 400) {
+    const errJson = await res.json().catch(() => ({}));
+    const errMsg = errJson.error?.message || res.statusText;
+    if (/thinkingConfig|thinking_config/i.test(errMsg)) {
+      res = await sendReq(false);
+    } else {
+      throw new Error(`400: ${errMsg}`);
+    }
+  }
   if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(`${res.status}: ${e.error?.message || res.statusText}`); }
   const d = await res.json();
-  if (d.candidates?.[0]?.content?.parts?.[0]?.text) return d.candidates[0].content.parts[0].text;
-  throw new Error('Gemini: unexpected response');
+  const txt = CopilotProtocol.extractGeminiText(d);
+  if (txt) return txt;
+  throw new Error('Gemini: unexpected empty response');
 }
 
 async function callOpenAI(key, model, msgs) {
@@ -1144,44 +1378,57 @@ function blobToBase64(blob) {
   });
 }
 
-// Gemini multimodal — transcribe audio inline (free tier). Fallback when no Whisper key.
+// Gemini multimodal — transcribe audio inline (cloud primary when Gemini key is set).
 async function transcribeWithGemini(audioBlob) {
   const key = config.keyGemini;
   if (!key) throw new Error('Gemini key not set');
   const b64 = await blobToBase64(audioBlob);
   if (!b64) throw new Error('Gemini: empty audio');
-  const model = config.modelGemini || 'gemini-flash-latest';
+  const model = config.modelGemini || 'gemini-2.5-flash';
   const langHint = config.whisperLang ? ` The spoken language is "${config.whisperLang}".` : '';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [
-        { inline_data: { mime_type: (audioBlob.type || 'audio/webm').split(';')[0], data: b64 } },
-        { text: `Transcribe this audio verbatim. Output ONLY the raw transcription text with no commentary, labels or quotation marks.${langHint}` }
-      ] }],
-      generationConfig: { maxOutputTokens: 500, temperature: 0 }
-    })
+  const body = CopilotProtocol.buildGeminiRequestBody({
+    model,
+    contents: [{ role: 'user', parts: [
+      { inline_data: { mime_type: (audioBlob.type || 'audio/webm').split(';')[0], data: b64 } },
+      { text: `Transcribe this audio verbatim. Output ONLY the raw transcription text with no commentary, labels or quotation marks.${langHint}` }
+    ] }],
+    expectJson: false,
+    maxOutputTokens: 500,
+    temperature: 0
+  });
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify(body)
   });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     throw new Error(`Gemini audio ${res.status}: ${e.error?.message || res.statusText}`);
   }
   const d = await res.json();
-  return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  return CopilotProtocol.extractGeminiText(d);
 }
 
 // True if any transcription-capable provider has a key.
 function canTranscribe() {
-  return !!(config.keyGroq || config.keyOpenAI || config.keyGemini);
+  return !!(config.keyGemini || config.keyGroq || config.keyOpenAI);
 }
 
-// Try every available transcription provider in turn (Groq Whisper → OpenAI Whisper → Gemini).
+// Try available transcription providers following provider priority (Gemini-first by default).
 async function transcribeAudio(audioBlob) {
+  const map = {
+    gemini: ['Gemini',         () => transcribeWithGemini(audioBlob)],
+    groq:   ['Groq Whisper',   () => transcribeWithGroq(audioBlob)],
+    openai: ['OpenAI Whisper', () => transcribeWithOpenAI(audioBlob)]
+  };
+  const baseOrder = getProviderOrder().filter(p => p in map);
+  ['gemini', 'groq', 'openai'].forEach(p => { if (!baseOrder.includes(p)) baseOrder.push(p); });
+
   const attempts = [];
-  if (config.keyGroq)   attempts.push(['Groq Whisper',   () => transcribeWithGroq(audioBlob)]);
-  if (config.keyOpenAI) attempts.push(['OpenAI Whisper', () => transcribeWithOpenAI(audioBlob)]);
-  if (config.keyGemini) attempts.push(['Gemini',         () => transcribeWithGemini(audioBlob)]);
-  if (!attempts.length) throw new Error('No voice transcription key. Add a Groq, OpenAI, or Gemini key.');
+  for (const p of baseOrder) {
+    if (getKey(p)) attempts.push(map[p]);
+  }
+  if (!attempts.length) throw new Error('No voice transcription key. Add a Gemini, Groq, or OpenAI key.');
 
   const errs = [];
   for (const [name, fn] of attempts) {
@@ -1196,11 +1443,12 @@ async function transcribeAudio(audioBlob) {
   throw new Error('Transcription failed → ' + errs.join(' · '));
 }
 
-// Wrap a transcript so the AI answers a spoken question OR solves a spoken/explained task.
+// Wrap a transcript with the structured Copilot protocol prompt.
 function buildVoiceUserContent(transcript, speaker) {
-  const who = speaker === 'INTERVIEWER' ? 'the interviewer' : 'the speaker';
-  return `(Voice transcription of what ${who} just said) "${transcript}"\n\n` +
-    `Understand it and respond directly: if it's a question, answer it; if it's a task or problem being explained, solve it. Reply in the same language that was spoken.`;
+  return CopilotProtocol.buildCopilotUserPrompt(transcript, {
+    mode: config.copilotMode,
+    speaker
+  });
 }
 
 // ══════════════════════════════════════════════
@@ -1428,6 +1676,8 @@ async function processAudioChunk(blob) {
 
   await runAIExchange({
     content: buildVoiceUserContent(transcript, speaker),
+    questionEn: transcript,
+    speaker,
     idleStatus: isListening ? ['LISTENING', 'listening'] : ['READY', '']
   });
 }
@@ -1674,7 +1924,12 @@ async function processManualRecording(blob) {
   if (activeTab !== 'chat') switchTab('chat');
   addTranscribedMessage(transcript);
 
-  await runAIExchange({ content: buildVoiceUserContent(transcript), idleStatus: ['READY', ''] });
+  await runAIExchange({
+    content: buildVoiceUserContent(transcript, 'HEARD'),
+    questionEn: transcript,
+    speaker: 'HEARD',
+    idleStatus: ['READY', '']
+  });
 }
 
 // ══════════════════════════════════════════════
@@ -1715,21 +1970,63 @@ async function handleScreenshot(base64) {
 
   addScreenshotPreview(base64);
   await runAIExchange({
-    userMsg: { role: 'user', content: 'What is the interview question or task in this screenshot? Give the best answer.', _image: base64 },
+    userMsg: { role: 'user', content: 'What is the interview question or task in this screenshot? Return JSON with question_en, translation_zh_tw, and talking_points_en (empty array if caption-only).', _image: base64 },
+    questionEn: '[Screenshot captured]',
     idleStatus: ['READY', ''],
     successStatus: ['DONE', 'done']
   });
 }
 
 // ══════════════════════════════════════════════
-//  FOLLOW-UP
+//  FOLLOW-UP & SAMPLE TEST
 // ══════════════════════════════════════════════
-async function sendFollowUp(text) {
+async function sendFollowUp(text, opts = {}) {
   if (!text.trim()) return;
   if (isThinking) { aiBusyNote(); return; }
   readFormToConfig();
   addUserMessage(text);
-  await runAIExchange({ content: text, idleStatus: ['READY', ''] });
+  await runAIExchange({
+    content: buildVoiceUserContent(text, 'INTERVIEWER'),
+    questionEn: text.trim(),
+    speaker: 'INTERVIEWER',
+    isSample: Boolean(opts.isSample),
+    idleStatus: ['READY', '']
+  });
+}
+
+async function testGemini() {
+  readFormToConfig();
+  saveConfig();
+  const out = document.getElementById('geminiTestResult');
+  if (!config.keyGemini) {
+    if (out) { out.textContent = '✗ Enter a Gemini API key first'; out.style.color = 'var(--red)'; }
+    return;
+  }
+  const model = config.modelGemini || 'gemini-2.5-flash';
+  if (out) { out.textContent = `⏳ Testing ${model}...`; out.style.color = 'var(--muted2)'; }
+  const t0 = performance.now();
+  try {
+    const body = CopilotProtocol.buildGeminiRequestBody({
+      model,
+      contents: [{ role: 'user', parts: [{ text: 'Reply with JSON: {"ok":true}' }] }],
+      expectJson: true,
+      maxOutputTokens: 64,
+      temperature: 0
+    });
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.keyGemini },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(`HTTP ${res.status}: ${e.error?.message || res.statusText}`);
+    }
+    const ms = Math.round(performance.now() - t0);
+    if (out) { out.textContent = `✓ OK (${model}, ${ms}ms)`; out.style.color = 'var(--green)'; }
+  } catch (err) {
+    if (out) { out.textContent = `✗ ${(err.message || '').slice(0, 90)}`; out.style.color = 'var(--red)'; }
+  }
 }
 
 // ══════════════════════════════════════════════
@@ -1801,14 +2098,46 @@ function addTranscribedMessage(t, speaker) {
   el.innerHTML = `<div class="msg-meta"><div class="msg-role"><div class="role-dot" style="background:var(--green)"></div>${esc(label)}</div></div><div class="msg-body transcribed">${icon} ${esc(t)}</div>`;
   chatMessagesEl.appendChild(el); scroll();
 }
-function addAIMessage(t, provider, model) {
+function addAIMessage(t, provider, model, latencyMs) {
   const el = document.createElement('div'); el.className = 'msg';
   const pt = provider ? `<span class="provider-tag">${esc(provider)}</span>` : '';
-  el.innerHTML = `<div class="msg-meta"><div class="msg-role"><div class="role-dot" style="background:var(--accent)"></div>AI ${pt}</div><button class="btn-copy">copy</button></div><div class="msg-body ai">${formatMd(t)}</div>`;
+  const lt = Number.isFinite(latencyMs) ? `<span class="latency-tag">${(latencyMs / 1000).toFixed(1)}s</span>` : '';
+  el.innerHTML = `<div class="msg-meta"><div class="msg-role"><div class="role-dot" style="background:var(--accent)"></div>AI ${pt}${lt}</div><button class="btn-copy">copy</button></div><div class="msg-body ai">${formatMd(t)}</div>`;
   chatMessagesEl.appendChild(el);
-  // Scope the lookup to this message element — no global id, so no collisions when
-  // two AI messages are created in the same millisecond.
   el.querySelector('.btn-copy').addEventListener('click', function() { copyText(this, t); });
+  scroll();
+}
+function addCopilotMessage(parsed, provider, model, latencyMs) {
+  const el = document.createElement('div'); el.className = 'msg';
+  const pt = provider ? `<span class="provider-tag">${esc(provider)}</span>` : '';
+  const lt = Number.isFinite(latencyMs) ? `<span class="latency-tag">${(latencyMs / 1000).toFixed(1)}s</span>` : '';
+  const modeTag = parsed.mode === 'practice'
+    ? '<span class="provider-tag" style="color:#c4b5fd;border-color:rgba(124,106,247,0.45)">PRACTICE</span>'
+    : '<span class="provider-tag" style="color:var(--accent);border-color:rgba(0,212,255,0.4)">CAPTION</span>';
+
+  let bodyHtml = '<div class="copilot-card">';
+  if (parsed.question_en) {
+    bodyHtml += `<div><div class="copilot-sec-label">English</div><div class="copilot-en">${esc(parsed.question_en)}</div></div>`;
+  }
+  bodyHtml += `<div><div class="copilot-sec-label">繁體中文翻譯</div><div class="copilot-zh">${esc(parsed.translation_zh_tw)}</div></div>`;
+  if (parsed.mode === 'practice' && parsed.talking_points_en.length) {
+    bodyHtml += `<div><div class="copilot-sec-label">English Talking Points (Mock / Authorized)</div><ul class="copilot-points">` +
+      parsed.talking_points_en.map(p => `<li>${esc(p)}</li>`).join('') +
+      `</ul></div>`;
+  } else if (parsed.mode === 'caption-only') {
+    bodyHtml += `<div class="copilot-caption-note">Caption-only mode active — answer suggestions suppressed.</div>`;
+  }
+  bodyHtml += '</div>';
+
+  const copyPayload = [
+    parsed.question_en ? `EN: ${parsed.question_en}` : '',
+    `繁中: ${parsed.translation_zh_tw}`,
+    parsed.talking_points_en.length ? 'Talking Points:\n- ' + parsed.talking_points_en.join('\n- ') : ''
+  ].filter(Boolean).join('\n\n');
+
+  el.innerHTML = `<div class="msg-meta"><div class="msg-role"><div class="role-dot" style="background:var(--accent)"></div>COPILOT ${modeTag}${pt}${lt}</div><button class="btn-copy">copy</button></div><div class="msg-body ai">${bodyHtml}</div>`;
+  chatMessagesEl.appendChild(el);
+  el.querySelector('.btn-copy').addEventListener('click', function() { copyText(this, copyPayload); });
   scroll();
 }
 function addThinking() {
@@ -1825,7 +2154,14 @@ function addError(msg) {
   const el = document.createElement('div'); el.className = 'err-msg'; el.textContent = '⚠ ' + msg;
   chatMessagesEl.appendChild(el); scroll();
 }
-function clearChat() { chatMessagesEl.innerHTML = ''; messages = []; addSysMsg('Chat cleared.'); }
+function clearChat() {
+  chatMessagesEl.innerHTML = '';
+  messages = [];
+  addSysMsg('Chat cleared.');
+  if (window.electron && typeof window.electron.companionClear === 'function') {
+    try { window.electron.companionClear(config.copilotMode); } catch (_) {}
+  }
+}
 
 let listenBarEl = null;
 function showListenBar() {
@@ -1894,14 +2230,126 @@ btnSend.addEventListener('click', () => {
   userInput.value = ''; userInput.style.height = 'auto';
   sendFollowUp(t);
 });
+btnSampleQ?.addEventListener('click', () => {
+  const q = CopilotProtocol.SAMPLE_QUESTIONS[sampleIdx % CopilotProtocol.SAMPLE_QUESTIONS.length];
+  sampleIdx += 1;
+  sendFollowUp(q, { isSample: true });
+});
 userInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btnSend.click(); } });
 userInput.addEventListener('input', () => { userInput.style.height = 'auto'; userInput.style.height = userInput.scrollHeight + 'px'; });
 btnClear.addEventListener('click', () => clearChat());
 
-// Manual record + Ollama test wiring
+// Manual record + Gemini/Ollama test wiring
 document.getElementById('btnManualRecord')?.addEventListener('click', toggleRecord);
 applyAnswerModeUI();   // after all state vars exist (manualRecording is declared further up)
+document.getElementById('btnTestGemini')?.addEventListener('click', testGemini);
 document.getElementById('btnTestOllama')?.addEventListener('click', testOllama);
+
+// ══════════════════════════════════════════════
+//  MOBILE COMPANION SERVER CONTROLS
+// ══════════════════════════════════════════════
+function renderCompanionStatus(st) {
+  const statusEl = document.getElementById('companionStatusText');
+  const clientsEl = document.getElementById('companionClientsText');
+  const linksBox = document.getElementById('companionLinksBox');
+  const localInput = document.getElementById('companionLocalUrl');
+  const lanSection = document.getElementById('companionLanSection');
+  const lanList = document.getElementById('companionLanList');
+  if (!st || !statusEl) return;
+
+  if (st.running) {
+    statusEl.textContent = st.lanEnabled
+      ? `Status: RUNNING (LAN :${st.port})`
+      : `Status: RUNNING (localhost :${st.port})`;
+    statusEl.style.color = 'var(--green)';
+    clientsEl.textContent = `${st.clientsCount || 0} connected`;
+    linksBox.style.display = 'flex';
+    localInput.value = st.localUrl || '';
+    lanList.innerHTML = '';
+    if (st.lanEnabled && Array.isArray(st.lanUrls) && st.lanUrls.length) {
+      lanSection.style.display = 'flex';
+      st.lanUrls.forEach(url => {
+        const row = document.createElement('div');
+        row.className = 'companion-url-row';
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.readOnly = true; inp.value = url;
+        const btn = document.createElement('button');
+        btn.className = 'btn-test'; btn.textContent = 'Copy';
+        btn.addEventListener('click', () => copyText(btn, url));
+        row.appendChild(inp); row.appendChild(btn);
+        lanList.appendChild(row);
+      });
+    } else {
+      lanSection.style.display = 'none';
+    }
+  } else {
+    statusEl.textContent = 'Status: STOPPED';
+    statusEl.style.color = 'var(--muted2)';
+    clientsEl.textContent = '0 connected';
+    linksBox.style.display = 'none';
+  }
+}
+
+async function refreshCompanionStatus() {
+  if (!window.electron || typeof window.electron.companionGetStatus !== 'function') return;
+  try { renderCompanionStatus(await window.electron.companionGetStatus()); } catch (_) {}
+}
+
+document.getElementById('companionLanOptIn')?.addEventListener('change', (e) => {
+  config.companionLanOptIn = !!e.target.checked;
+  saveConfig();
+});
+document.getElementById('btnCompanionStart')?.addEventListener('click', async () => {
+  if (!window.electron?.companionStart) return;
+  const lanEnabled = !!document.getElementById('companionLanOptIn')?.checked;
+  config.companionLanOptIn = lanEnabled;
+  saveConfig();
+  try {
+    const st = await window.electron.companionStart({ lanEnabled });
+    renderCompanionStatus(st);
+    publishCompanionState({ ...lastFeedState, mode: config.copilotMode });
+  } catch (err) {
+    addError('Companion server failed: ' + err.message);
+  }
+});
+document.getElementById('btnCompanionStop')?.addEventListener('click', async () => {
+  if (!window.electron?.companionStop) return;
+  renderCompanionStatus(await window.electron.companionStop());
+});
+document.getElementById('btnCompanionRotate')?.addEventListener('click', async () => {
+  if (!window.electron?.companionRotateToken) return;
+  renderCompanionStatus(await window.electron.companionRotateToken());
+});
+document.getElementById('btnCompanionPreview')?.addEventListener('click', () => {
+  const mode = CopilotProtocol.normalizeMode(config.copilotMode);
+  const fixture = {
+    id: 'fixture-' + Date.now(),
+    mode,
+    status: 'DONE',
+    speaker: 'INTERVIEWER',
+    question_en: CopilotProtocol.SAMPLE_QUESTIONS[0],
+    translation_zh_tw: '你可以介紹一下你的學術背景，以及為什麼想申請機器學習或電機資訊（ECE）碩士嗎？（[範例預覽，未呼叫付費 API]）',
+    talking_points_en: mode === 'practice'
+      ? [
+          'My undergraduate background is in Industrial Engineering & Management at NCTU, with foundational math in calculus, linear algebra, and engineering mathematics.',
+          'I am targeting Fall 2027 graduate programs in ECE, ML, or Data Science to build deeper machine learning and AI systems expertise.',
+          'Note: Add your own verified projects or SOP details in Academic Profile before live mock interviews.'
+        ]
+      : [],
+    latency_ms: 0,
+    provider: 'fixture',
+    model: 'offline-sample',
+    is_sample: true
+  };
+  publishCompanionState(fixture);
+  refreshCompanionStatus();
+});
+document.getElementById('btnCopyLocalUrl')?.addEventListener('click', function() {
+  const val = document.getElementById('companionLocalUrl')?.value || '';
+  if (val) copyText(this, val);
+});
+setInterval(() => { if (activeTab === 'mobile') refreshCompanionStatus(); }, 4000);
+
 // ESC stops manual recording
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && manualRecording) {

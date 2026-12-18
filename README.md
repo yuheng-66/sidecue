@@ -1,229 +1,146 @@
-<div align="center">
+# Personal Interview Copilot v0.1
 
-<img src="assets/banner.svg" alt="AI Interview Helper — free, open-source AI interview assistant" width="100%"/>
+An English academic interview language-support and mock-practice desktop application with a **Gemini Cloud API-first** pipeline and a **read-only mobile companion view** for iPhone / iPad Safari on the same Wi-Fi.
 
-# AI Interview Helper
+Built on top of [`pyk-boo/ai-interview-helper`](https://github.com/pyk-boo/ai-interview-helper) (MIT License, upstream commit `3dc8972557494160062e67468087dd98fde39ead`). All upstream MIT copyright and license notices are preserved in [`LICENSE`](./LICENSE).
 
-### Free & open-source AI interview copilot: real-time answers for coding and job interviews
-
-**No subscription. No sign-up. No paywall.** A free alternative to paid interview copilots like Cluely, Interview Coder, Final Round AI and LockedIn AI.
-
-[![License: MIT](https://img.shields.io/badge/license-MIT-00e5a0)](LICENSE)
-![Price](https://img.shields.io/badge/price-%240%20forever-00e5a0)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
-![Electron](https://img.shields.io/badge/Electron-28-47848F?logo=electron&logoColor=white)
-![AI providers](https://img.shields.io/badge/AI%20providers-7-00d4ff)
-[![GitHub stars](https://img.shields.io/github/stars/pyk-boo/ai-interview-helper?style=flat&color=ffd166)](https://github.com/pyk-boo/ai-interview-helper/stargazers)
-
-<a href="https://github.com/pyk-boo/ai-interview-helper/releases/latest/download/AI-Interview-Helper-Setup.exe"><img src="https://img.shields.io/badge/⬇_Download_for_Windows-free-00d4ff?style=for-the-badge" alt="Download for Windows"/></a>
-<a href="https://pyk-boo.github.io/ai-interview-helper/"><img src="https://img.shields.io/badge/🌐_Website-visit-7c6af7?style=for-the-badge" alt="Website"/></a>
-
-[**Quick start**](#-quick-start) · [**Features**](#-features) · [**Why free?**](#-free-vs-paid-interview-copilots) · [**FAQ**](#-faq) · [**☕ Support**](#-support-the-project)
-
-</div>
+> **Intended Use & Ethics**
+> - Designed for English interview preparation, real-time caption/Traditional Chinese translation in permitted meetings, and grounded talking-point suggestions in **mock or explicitly authorized** interviews.
+> - **Default mode is `Caption Only`** (English transcript + Traditional Chinese translation; suggestions suppressed).
+> - Ask for consent before capturing another person's audio or sending it to a cloud AI provider.
+> - Non-stealth desktop window (`setContentProtection` removed, taskbar visible) and no automatic speech output (TTS).
 
 ---
 
-**AI Interview Helper** is a free, open-source AI interview copilot (an AI assistant on the candidate's side, not an AI interviewer) for technical and job interviews. It listens to the interviewer's question, transcribes it with Whisper, and shows a ready answer in seconds. Press one hotkey and it reads your screen to solve a coding task (LeetCode, HackerRank, live coding), a system design diagram or a quiz. It works with **Groq, Claude, Gemini, ChatGPT, DeepSeek, GLM** or a **local Ollama model**, so you choose the AI and you never pay a subscription.
+## Demo Preview
 
-## 💸 Free vs paid interview copilots
+Read-only Mobile Companion view (verified via live local SSE server in browser viewport using clearly marked offline fixture data):
 
-| | **AI Interview Helper** | Typical paid interview copilots |
-|---|:-:|:-:|
-| Price | ✅ **$0, forever** | 💳 Monthly subscription |
-| Account / sign-up | ✅ Not needed | Required |
-| Source code | ✅ Open (MIT) | Usually closed |
-| Choice of AI model | ✅ 7 providers + any local model | Fixed by the vendor |
-| Works offline | ✅ With Ollama | ❌ |
-| Where your data goes | ✅ Straight to the AI provider you pick | Through the vendor's servers |
+![Mobile Companion Preview](./assets/mobile-companion-preview.png)
 
-> **How is it free?** The app itself costs nothing. For the AI part you either use a free-tier API key (Gemini, Groq and Z.ai all have one) or run a model locally with Ollama. No middleman, no markup.
+---
 
-Detailed comparisons: [Free Cluely alternative](https://pyk-boo.github.io/ai-interview-helper/cluely-alternative/) · [Free Interview Coder alternative](https://pyk-boo.github.io/ai-interview-helper/interview-coder-alternative/) · [Free Final Round AI alternative](https://pyk-boo.github.io/ai-interview-helper/final-round-ai-alternative/)
+## Key Additions & Personal Contributions (v0.1)
 
-## ✨ Features
+1. **Cloud Gemini API First (Text + Audio Transcription)**
+   - Placed Google Gemini at the top of AI Providers with `gemini-2.5-flash` (default), `gemini-2.5-flash-lite`, `gemini-flash-latest`, and `gemini-2.0-flash`.
+   - Switched Gemini auth to the `x-goog-api-key` HTTP header (instead of URL query params), added thought-part filtering for Gemini 2.5 responses, low-latency `thinkingBudget: 0` with automatic fallback, and a 1-click **Test Gemini API** check.
+   - Respects provider priority for voice transcription so a Gemini-only setup works end-to-end without requiring a separate Groq or OpenAI key.
+2. **Caption-Only Default & Practice Mode Switch**
+   - Top-bar toggle between **Caption Only** (default) and **Practice Hints** (opt-in for mock/authorized sessions).
+   - Strict JSON response protocol (`{"question_en":"...","translation_zh_tw":"...","talking_points_en":[]}`) with markdown-fence / plain-text fallback parsing in [`lib/copilot-protocol.js`](./lib/copilot-protocol.js).
+   - Code-level enforcement strips `talking_points_en` to `[]` in `caption-only` mode regardless of model output, and only sends the candidate's Academic Profile to the LLM in `practice` mode.
+3. **Editable Academic Profile (Anti-Fabrication Guardrails)**
+   - Pre-filled with a minimal, strictly factual editable template (NCTU Industrial Engineering & Management coursework + 2027 Fall ECE/AI/ML/DS target) — never fabricates GPA, employment, publications, or projects.
+4. **Read-Only Mobile Companion Server (Local HTTP + SSE + Polling Fallback)**
+   - Zero-dependency Node HTTP + Server-Sent Events server inside Electron's main process ([`lib/companion-server.js`](./lib/companion-server.js)) serving a high-contrast portrait UI ([`lib/mobile-view.html`](./lib/mobile-view.html)).
+   - Binds to `127.0.0.1` by default; LAN Wi-Fi (`0.0.0.0`) is explicitly opt-in with an unencrypted-HTTP warning.
+   - Protected by a 192-bit random session token (constant-time check), strict `GET`/`HEAD` read-only enforcement (`405`), no permissive CORS headers, strict payload allowlist (never leaks API keys or full CV), no disk logs, token rotation, stale-data indicator, and instant server stop notification.
 
-| | |
-|---|---|
-| 🎙 **Voice → answer** | Real-time speech-to-text (Whisper via Groq / OpenAI, or Gemini). Two modes: **Manual** (press to record a question, press again to get the answer) or **Auto answer** (turn it on once and it answers every time the interviewer stops talking) |
-| 🖼 **Screenshot → solution** | One hotkey sends your screen to a vision model: coding problems, SQL, diagrams, multiple-choice tests |
-| 🗣 **Speaker separation** | Tells the interviewer (system audio) apart from your mic and only answers the interviewer |
-| 🔀 **7 AI providers** | Groq, Anthropic Claude, Google Gemini, OpenAI GPT, DeepSeek, Z.ai GLM, local Ollama, with automatic fallback when one hits a rate limit |
-| 👤 **Personalized answers** | Paste your resume and target role. Answers come in first person, based on your real experience |
-| 🌐 **Multilingual** | Replies in the language of the question: English, Spanish, Russian and many more |
-| 🪟 **Always-on-top overlay** | Transparent side panel, compact mode, hide/show with one hotkey |
-| 🔒 **Private by design** | API keys stay on your machine. No telemetry, no analytics, no backend |
+---
 
-## 🚀 Quick start
+## Architecture
 
-### Option 1: download (Windows)
+```text
+Desktop Electron App (main.js / preload.js / index.html)
+ ├── Audio Capture (Mic / Loopback) or Sample/Typed Question
+ ├── Cloud AI Pipeline (Gemini API primary; Groq / OpenAI / Anthropic / DeepSeek / Z.ai / Ollama preserved)
+ │    └── lib/copilot-protocol.js (Prompt builder, strict JSON parser, fallback, payload sanitizer)
+ └── Narrow IPC Bridge ──▶ lib/companion-server.js (localhost default / opt-in LAN HTTP + SSE + /api/state)
+                                └── lib/mobile-view.html (iPhone / iPad Safari read-only live view)
+```
 
-| | |
-|---|---|
-| 📦 **[Installer](https://github.com/pyk-boo/ai-interview-helper/releases/latest/download/AI-Interview-Helper-Setup.exe)** | Standard setup with a Start menu shortcut |
-| 🎒 **[Portable](https://github.com/pyk-boo/ai-interview-helper/releases/latest/download/AI-Interview-Helper-Portable.exe)** | Single .exe, no installation needed |
+---
 
-> Windows may show *"Windows protected your PC"* because the app isn't code-signed yet (certificates cost money, and this project is free). Click **More info → Run anyway**. The full source is right here, so you can check it or build it yourself.
+## Quick Start
 
-### Option 2: run from source (Windows / macOS)
+### Requirements
+- Node.js 18+ (verified on Node `v25.9.0`, macOS arm64)
+- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) (or any other supported provider key)
 
-> Requires [Node.js](https://nodejs.org/) 18+.
-
+### Install & Run
 ```bash
-git clone https://github.com/pyk-boo/ai-interview-helper.git
-cd ai-interview-helper
-npm install
+npm ci
 npm start
 ```
 
-On Windows you can simply double-click **`start.bat`**. It installs everything on the first run.
+> **Note:** If launching from inside another Electron-hosted terminal where `ELECTRON_RUN_AS_NODE=1` is inherited, run:
+> ```bash
+> env -u ELECTRON_RUN_AS_NODE npm start
+> ```
 
-**Get a free API key in 1 minute:** sign in at [aistudio.google.com](https://aistudio.google.com/apikey) with your Google account, create a Gemini key and paste it into the app settings (⚙). One Gemini key covers chat, speech recognition and screenshots. For even faster answers, add a free [Groq](https://console.groq.com) key too. Full walkthrough: [How to get a free AI interview assistant in 5 minutes](https://pyk-boo.github.io/ai-interview-helper/free-ai-interview-assistant/).
+### API Key Setup (Gemini Cloud)
+1. Open the desktop app → **Chat** tab → **Settings (⚙)**.
+2. Paste your Google Gemini API key (`AIza...`) into **Gemini ⭐** and keep `gemini-2.5-flash` selected.
+3. Click **🔌 Test Gemini API** to confirm connectivity and latency.
+4. Review/edit **Academic Profile** (paste your real CV/SOP before using **Practice Hints** mode).
+5. Click **✓ Save & Start Session**, or click **Sample** in the chat bar to test translation immediately without a microphone.
 
-## ⌨️ Hotkeys
+Keys are stored only in local Electron `localStorage` and are never sent to the mobile companion or committed to Git. See [`.env.example`](./.env.example) for key references.
 
-| Shortcut | Action |
-|---|---|
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> | Screenshot + analyze |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Manual mode: start / stop recording a question. Auto answer mode: turn auto answer on / off |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> | Hide / show the window |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Clear chat |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> | Jump to the chat box and start typing |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Scroll the chat up / down (plain <kbd>↑</kbd> / <kbd>↓</kbd> also work while the app is focused) |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> | Move the window around the screen |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Q</kbd> | Quit instantly |
+---
 
-On macOS use <kbd>⌘ Cmd</kbd> instead of <kbd>Ctrl</kbd> and <kbd>⌥ Option</kbd> instead of <kbd>Alt</kbd>.
+## Audio Setup (macOS & Windows)
 
-## 🧠 Supported AI models
+- **Self-test / Mock Practice:** Select your built-in microphone in the **Audio** tab, pick **Manual** (`Ctrl+Shift+L` / button) or **Auto answer**, and speak an English question.
+- **Capturing Meeting Audio (System Loopback):**
+  - **macOS:** Capturing remote audio from Zoom/Meet requires a virtual loopback driver such as [BlackHole](https://existential.audio/blackhole/) (not installed automatically — install only with your explicit approval) paired with a Multi-Output Device in Audio MIDI Setup.
+  - **Windows:** Enable **Stereo Mix** or install **VB-Cable** to route interviewer audio into the **Interviewer** input when using 2-source diarization.
+- **Limitation:** Standard Bluetooth/wired headset output cannot be captured directly without OS-level loopback routing; use microphone/speaker mock tests if loopback is not configured.
 
-| Provider | Models | Vision | Speech-to-text | Free tier |
-|---|---|:-:|:-:|:-:|
-| **Groq** | GPT-OSS 20B / 120B, Qwen3.6 27B | ✅* | ✅ Whisper | ✅ |
-| **Anthropic** | Claude Sonnet / Haiku / Opus | ✅ | — | — |
-| **Google Gemini** ⭐ | Flash, 2.5 Flash, Flash-Lite | ✅ | ✅ | ✅ |
-| **OpenAI** | GPT-4o, GPT-4o mini | ✅ | ✅ Whisper | — |
-| **DeepSeek** | Chat, Reasoner | — | — | — |
-| **Z.ai** | GLM-4.5 Flash / Air, GLM-4.5, GLM-4.6 | ✅* | — | ✅ |
-| **Ollama** | any local model (Llama, Qwen, Mistral…) | ✅* | — | ✅ offline |
+---
 
-<sub>* depends on the selected model</sub>
+## Mobile Companion Pairing (iPhone / iPad Safari)
 
-## 🎧 Capturing the interviewer's audio (Zoom, Google Meet, Teams)
+1. Open the **Mobile** tab in the desktop app.
+2. For same-machine testing, leave **Allow LAN Wi-Fi access** unchecked and click **▶ Start Companion**, then open the **Localhost** URL.
+3. For iPhone 16 Pro / iPad mini 7 on the **same trusted private Wi-Fi**:
+   - Check **Allow LAN Wi-Fi access (opt-in)**.
+   - Click **▶ Start Companion** and copy the `http://<LAN-IP>:<port>/?token=...` URL to Safari on your phone/iPad.
+   - Click **🧪 Push Sample Fixture** to verify live updates before a real session.
+4. Click **🔑 Rotate Token** to immediately invalidate an old link, or **■ Stop Server** when done.
 
-To let the app hear the other side of the call, add a system-audio source:
+> **Security Warning:** LAN Wi-Fi companion traffic uses unencrypted local HTTP. Use only on a trusted private Wi-Fi network, never expose the port publicly, and stop the server after your session.
 
-- **Windows**: enable *Stereo Mix* or install [VB-Cable](https://vb-audio.com/Cable/)
-- **macOS**: install [BlackHole](https://github.com/ExistentialAudio/BlackHole)
+---
 
-In the **Audio** tab, enable *"Distinguish interviewer's voice from mine"* and set system audio → *Interviewer*, microphone → *My mic*. The silence threshold (1.2 / 1.8 / 2.5 s) controls how fast the answer starts.
+## Verification & Test Report
 
-**Testing Auto answer?** If it cuts a question in the middle (the interviewer pauses to think and the app answers too early), set the silence threshold to **2.5 s**. If answers feel slow and questions are short, try **1.2 s**.
-
-## ❓ FAQ
-
-<details>
-<summary><b>Is AI Interview Helper really free?</b></summary>
-
-Yes. The app is open source under the MIT license, and there is no paid plan. You only need an AI key, and Gemini, Groq and Z.ai offer free tiers. With Ollama it runs fully offline at zero cost.
-</details>
-
-<details>
-<summary><b>Is this a free alternative to Cluely or Interview Coder?</b></summary>
-
-Yes. It covers the same core workflow (listen to the question, read the screen, suggest an answer) without a subscription and with any AI model you want.
-</details>
-
-<details>
-<summary><b>Which AI model gives the best interview answers?</b></summary>
-
-For speed, use Groq (GPT-OSS 20B). For the hardest coding and system design questions, use Claude Opus or GPT-OSS 120B. For screenshots, pick a vision-capable model such as Gemini Flash or Claude.
-</details>
-
-<details>
-<summary><b>Does it work for coding interviews (LeetCode, HackerRank, CodeSignal)?</b></summary>
-
-Yes. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> and the task on your screen is sent to a vision model, which returns working code with a short explanation.
-</details>
-
-<details>
-<summary><b>Where are my API keys stored?</b></summary>
-
-Only on your computer, in the app's local storage. Requests go directly from your machine to the provider. There is no server in between.
-</details>
-
-<details>
-<summary><b>Does it support languages other than English?</b></summary>
-
-Yes. Whisper transcribes many languages, and the assistant replies in the language of the question.
-</details>
-
-## 📦 Build a standalone app
-
+Run automated tests:
 ```bash
-npm run build-win   # Windows (.exe)
-npm run build-mac   # macOS (.dmg)
+npm test
 ```
 
-Output goes to `dist/`.
-
-## 🗂 Project structure
-
-```
-├── main.js       # Electron main process: window, hotkeys, screen capture
-├── preload.js    # secure IPC bridge between main and the UI
-├── index.html    # UI and logic: chat, audio, AI provider calls
-├── start.bat     # one-click launch (Windows)
-├── start.vbs     # launch without a console window
-├── stop.vbs      # stop the app
-├── build/        # app icon for electron-builder
-├── assets/       # README banner and social preview
-├── site/         # website generator: run `node site/build.mjs`
-└── docs/         # built website (GitHub Pages)
-```
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome: new AI providers, UI ideas, bug fixes, translations.
-
-## ⚠️ Disclaimer
-
-This project is intended for learning and interview preparation (mock interviews, practicing answers). Using it during real interviews may violate the rules of the company or platform. That responsibility lies with the user.
-
-Cluely, Interview Coder, Final Round AI and LockedIn AI are trademarks of their respective owners. This project is not affiliated with, endorsed by or sponsored by any of them.
-
-## 📄 License
-
-Distributed under the [MIT License](LICENSE).
-
-## ☕ Support the project
-
-AI Interview Helper is free. No subscriptions, no paywalls, no "upgrade to Pro to see the answer".
-
-But let's be honest: I'm saving up for a **Porsche 911**. 🏎️
-
-```
-Porsche 911 fund  [▱▱▱▱▱▱▱▱▱▱]  0.0001%
-                  current status: can afford the keychain
-```
-
-If this app helped you pass an interview or land an offer, toss a few coins into the tank.
-Every donation gets me one bolt closer, and you'll be officially part of the build. 🔧
-
-| Coin | Network | Address |
+| Criterion | Status | Evidence / Notes |
 |---|---|---|
-| ₿ **BTC** | Bitcoin | `bc1qdy7qumc4a0jqzv6tru76vvexc8z78gw4u9kua9` |
-| 💵 **USDT** | TRC-20 (Tron) | `TCxhhwjNKkgsmkVEjthqk5MxY4R8JwPcso` |
-| ⟠ **ETH** | Ethereum (ERC-20) | `0x8BE40eD0978eb41c3272d3a97147E9e141F9ce9E` |
+| Upstream clone, MIT license & commit preserved | **PASS** | Cloned `pyk-boo/ai-interview-helper` at `3dc8972557494160062e67468087dd98fde39ead`; `LICENSE` preserved; no upstream push. |
+| Desktop Electron launches cleanly | **PASS** | `npm ci` + `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron .` stayed alive 3.5s with zero stdout/stderr errors on macOS arm64 (Electron `v28.3.3`). |
+| Automated unit & security tests (`npm test`) | **PASS** | 7/7 tests pass: `caption-only` strips suggestions & excludes profile; `practice` grounds profile & caps at 3 points; JSON/fence/fallback parsing; Gemini 2.5 thought-part filtering; inline JS syntax valid; companion server localhost bind, `401` unauthorized block, `405` read-only check, no permissive CORS, secret/CV stripping, live SSE delivery, token rotation (`session-expired`), and clean stop. |
+| Mobile Companion live UI & SSE sync | **PASS (Simulated Browser)** | Verified in local headless/built-in browser (`1247x809`) receiving live SSE updates from `caption-only` → `practice` using clearly marked `[SAMPLE]` fixture data. Physical iPhone/iPad Safari on Wi-Fi: **NOT TESTED** in this environment. |
+| Live Gemini API translation & talking points (<5s latency) | **NOT TESTED (No Key Provided)** | No Gemini API key was supplied in this environment. Request formatting (`x-goog-api-key`, `gemini-2.5-flash`, `thinkingConfig: { thinkingBudget: 0 }`) and response parsing are unit-tested; live call & real latency require entering your own Gemini key. |
+| Live audio capture & transcription (Mic / BlackHole) | **NOT TESTED** | No live audio hardware recording or Gemini audio upload was run (no API key / no loopback driver installed). Existing MediaRecorder + Gemini/Groq/OpenAI transcription paths preserved and syntax-verified. |
 
-> ⚠️ Double-check the network before sending. Coins sent on the wrong network don't buy anyone a Porsche.
+---
 
-**No crypto? No problem.** A ⭐ on GitHub also counts as fuel. So do bug reports, pull requests and telling a friend who's job hunting. Thank you! 🙏
+## Changed / Added Files
 
-<div align="center">
+- `lib/copilot-protocol.js` — Prompt templates, strict JSON protocol, parser/fallback, Gemini 2.5 helpers, mobile feed sanitizer.
+- `lib/companion-server.js` — Zero-dependency local/opt-in LAN HTTP + SSE read-only companion server.
+- `lib/mobile-view.html` — High-contrast portrait Safari companion view with SSE + polling fallback and stale/stopped/expired states.
+- `main.js` — Honest non-stealth app identity + narrow IPC handlers + graceful companion shutdown.
+- `preload.js` — Narrow IPC methods for companion lifecycle and sanitized state publishing.
+- `index.html` — Gemini-first UI & API client fixes, Caption Only / Practice toggle, Academic Profile editor, Sample button, Mobile Companion tab.
+- `package.json` — Added `test` script and included `lib/**/*` + `LICENSE` in build files.
+- `tests/smoke.test.js` — Automated protocol, syntax, and companion server security/SSE tests.
+- `.env.example` — API key reference template (no secrets).
+- `assets/mobile-companion-preview.png` — Browser-verified screenshot of the mobile companion view (offline fixture).
 
-**If AI Interview Helper saved you a subscription, give it a ⭐. It helps other people find it.**
+---
 
-<sub>Made with ☕ by <a href="https://github.com/pyk-boo">pyk-boo</a></sub>
+## Known Limitations & Remaining Work
 
-</div>
+- Live Gemini API translation latency (<5s target) and audio transcription accuracy must be verified once you paste your own Gemini API key.
+- Physical iPhone 16 Pro / iPad mini 7 Safari LAN pairing on home Wi-Fi has not been tested from this session (local browser SSE tested instead).
+- macOS system audio loopback (BlackHole) is intentionally not installed automatically; capturing remote meeting audio requires manual setup with consent.
+- Windows desktop (Ryzen 5 5600X / RTX 3060 Ti) build/run was not executed in this macOS session (uses cross-platform Node/Electron APIs).
+- Optional future improvements: QR code rendering on the Mobile tab for 1-scan Safari pairing, and optional local Whisper/Ollama model support once cloud Gemini flow is validated.

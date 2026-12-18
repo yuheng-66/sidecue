@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer" />
+<link rel="icon" href="data:," />
+<title>Interview Copilot · Mobile View</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #07090d;
+    --card: #111622;
+    --card-border: #273248;
+    --text: #f5f8ff;
+    --text-soft: #b8c4db;
+    --muted: #8492ad;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+  }
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  body {
+    padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)) 14px;
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+  }
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pill.live { color: var(--green); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12); }
+  .pill.reconnecting { color: var(--amber); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); }
+  .pill.stopped, .pill.expired { color: var(--red); border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.14); }
+  .pill.mode-caption { color: var(--accent); border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); }
+  .pill.mode-practice { color: #c084fc; border-color: rgba(192, 132, 252, 0.45); background: rgba(192, 132, 252, 0.12); }
+  .stale-badge {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .stale-badge.warn {
+    color: var(--amber);
+    font-weight: 600;
+  }
+  .banner {
+    display: none;
+    padding: 14px 16px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .banner.show { display: block; }
+  .banner.error {
+    background: rgba(248, 113, 113, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+  }
+  .banner.info {
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fde68a;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.primary {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: #10192b;
+  }
+  .card.hints {
+    border-color: rgba(192, 132, 252, 0.45);
+    background: #171326;
+  }
+  .card-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-label .meta {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .text-en {
+    font-size: clamp(19px, 5vw, 24px);
+    font-weight: 500;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .text-zh {
+    font-size: clamp(22px, 5.8vw, 28px);
+    font-weight: 600;
+    color: #ffffff;
+    word-break: break-word;
+    line-height: 1.55;
+  }
+  .placeholder {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 18px;
+  }
+  .points-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .points-list li {
+    font-size: clamp(18px, 4.8vw, 22px);
+    color: #f3e8ff;
+    padding-left: 22px;
+    position: relative;
+    line-height: 1.48;
+    word-break: break-word;
+  }
+  .points-list li::before {
+    content: "•";
+    color: #c084fc;
+    font-weight: 900;
+    position: absolute;
+    left: 4px;
+    top: 0;
+  }
+  .hidden { display: none !important; }
+  .footer-note {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+  <header class="status-bar" aria-live="polite">
+    <div class="status-left">
+      <span id="connPill" class="pill reconnecting"><span class="dot"></span><span id="connText">CONNECTING</span></span>
+      <span id="modePill" class="pill mode-caption">CAPTION ONLY</span>
+    </div>
+    <span id="staleText" class="stale-badge">Waiting for desktop…</span>
+  </header>
+
+  <div id="alertBanner" class="banner" role="alert"></div>
+
+  <section class="card" aria-label="Latest English Transcript">
+    <div class="card-label">
+      <span>Latest English Transcript</span>
+      <span id="activityMeta" class="meta">READY</span>
+    </div>
+    <div id="questionEn" class="text-en placeholder">Waiting for the next utterance from desktop…</div>
+  </section>
+
+  <section class="card primary" aria-label="Traditional Chinese Translation">
+    <div class="card-label">
+      <span>繁體中文翻譯</span>
+      <span id="latencyMeta" class="meta"></span>
+    </div>
+    <div id="translationZh" class="text-zh placeholder">等待桌機端傳送即時翻譯…</div>
+  </section>
+
+  <section id="hintsCard" class="card hints hidden" aria-label="English Talking Points">
+    <div class="card-label">
+      <span>English Talking Points (Practice Mode)</span>
+      <span class="meta">Max 3</span>
+    </div>
+    <ul id="talkingPoints" class="points-list"></ul>
+  </section>
+
+  <p id="modeFooter" class="footer-note">Read-only mobile companion · Caption &amp; translation only</p>
+
+<script>
+(function () {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token') || '';
+
+  const connPill = document.getElementById('connPill');
+  const connText = document.getElementById('connText');
+  const modePill = document.getElementById('modePill');
+  const staleText = document.getElementById('staleText');
+  const alertBanner = document.getElementById('alertBanner');
+  const activityMeta = document.getElementById('activityMeta');
+  const latencyMeta = document.getElementById('latencyMeta');
+  const questionEnEl = document.getElementById('questionEn');
+  const translationZhEl = document.getElementById('translationZh');
+  const hintsCardEl = document.getElementById('hintsCard');
+  const talkingPointsEl = document.getElementById('talkingPoints');
+  const modeFooterEl = document.getElementById('modeFooter');
+
+  let es = null;
+  let pollTimer = null;
+  let lastHeartbeatAt = 0;
+  let lastDataAt = 0;
+  let terminated = false;
+  let connState = 'reconnecting';
+
+  function setConnection(state, label) {
+    connState = state;
+    connPill.className = 'pill ' + state;
+    connText.textContent = label;
+  }
+
+  function showBanner(kind, message) {
+    if (!message) {
+      alertBanner.className = 'banner';
+      alertBanner.textContent = '';
+      return;
+    }
+    alertBanner.className = 'banner show ' + kind;
+    alertBanner.textContent = message;
+  }
+
+  function renderState(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    lastHeartbeatAt = Date.now();
+    if (payload.timestamp) lastDataAt = payload.timestamp;
+
+    const mode = payload.mode === 'practice' ? 'practice' : 'caption-only';
+    modePill.className = 'pill ' + (mode === 'practice' ? 'mode-practice' : 'mode-caption');
+    modePill.textContent = mode === 'practice' ? 'PRACTICE HINTS' : 'CAPTION ONLY';
+    modeFooterEl.textContent = mode === 'practice'
+      ? 'Read-only mobile companion · Mock / Authorized Practice Mode'
+      : 'Read-only mobile companion · Caption & translation only (suggestions hidden)';
+
+    const status = payload.status || 'READY';
+    const sampleTag = payload.is_sample ? ' · SAMPLE' : '';
+    activityMeta.textContent = status + sampleTag;
+
+    const metaParts = [];
+    if (payload.provider) metaParts.push(payload.provider.toUpperCase());
+    if (typeof payload.latency_ms === 'number') metaParts.push((payload.latency_ms / 1000).toFixed(1) + 's');
+    latencyMeta.textContent = metaParts.join(' · ');
+
+    if (payload.question_en) {
+      questionEnEl.className = 'text-en';
+      questionEnEl.textContent = payload.question_en;
+    } else {
+      questionEnEl.className = 'text-en placeholder';
+      questionEnEl.textContent = 'Waiting for the next utterance from desktop…';
+    }
+
+    if (payload.translation_zh_tw) {
+      translationZhEl.className = 'text-zh';
+      translationZhEl.textContent = payload.translation_zh_tw;
+    } else {
+      translationZhEl.className = 'text-zh placeholder';
+      translationZhEl.textContent = '等待桌機端傳送即時翻譯…';
+    }
+
+    const points = mode === 'practice' && Array.isArray(payload.talking_points_en)
+      ? payload.talking_points_en.filter(Boolean).slice(0, 3)
+      : [];
+
+    talkingPointsEl.innerHTML = '';
+    if (mode === 'practice' && points.length > 0) {
+      points.forEach(function (pt) {
+        const li = document.createElement('li');
+        li.textContent = pt;
+        talkingPointsEl.appendChild(li);
+      });
+      hintsCardEl.classList.remove('hidden');
+    } else {
+      hintsCardEl.classList.add('hidden');
+    }
+
+    updateStaleIndicator();
+  }
+
+  function updateStaleIndicator() {
+    if (terminated) return;
+    const now = Date.now();
+    if (connState !== 'live') {
+      staleText.className = 'stale-badge warn';
+      staleText.textContent = lastDataAt ? 'Stale · Reconnecting…' : 'Connecting…';
+      return;
+    }
+    if (lastHeartbeatAt && now - lastHeartbeatAt > 35000) {
+      staleText.className = 'stale-badge warn';
+      staleText.textContent = 'Stale · No heartbeat';
+      return;
+    }
+    if (!lastDataAt) {
+      staleText.className = 'stale-badge';
+      staleText.textContent = 'Live · Ready';
+      return;
+    }
+    const sec = Math.max(0, Math.floor((now - lastDataAt) / 1000));
+    if (sec >= 45) {
+      staleText.className = 'stale-badge warn';
+      staleText.textContent = 'Updated ' + sec + 's ago · Stale';
+    } else {
+      staleText.className = 'stale-badge';
+      staleText.textContent = sec < 3 ? 'Updated just now' : 'Updated ' + sec + 's ago';
+    }
+  }
+
+  function terminateSession(state, label, message) {
+    terminated = true;
+    if (es) { try { es.close(); } catch (_) {} es = null; }
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    setConnection(state, label);
+    staleText.className = 'stale-badge warn';
+    staleText.textContent = 'Data frozen / stale';
+    showBanner('error', message);
+  }
+
+  async function pollOnce() {
+    if (terminated) return;
+    try {
+      const res = await fetch('/api/state?token=' + encodeURIComponent(token), {
+        cache: 'no-store',
+        credentials: 'omit'
+      });
+      if (res.status === 401 || res.status === 403) {
+        terminateSession('expired', 'SESSION EXPIRED', 'Session token expired or revoked. Open the latest link from the desktop app.');
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data && data.latest) renderState(data.latest);
+      if (connState !== 'live') {
+        setConnection('live', 'LIVE (POLL)');
+        showBanner('', '');
+      }
+    } catch (_) {
+      if (!terminated) {
+        setConnection('reconnecting', 'RECONNECTING');
+        showBanner('info', 'Desktop unreachable — waiting to reconnect. Displayed text may be stale.');
+      }
+    }
+  }
+
+  function startPollingFallback() {
+    if (pollTimer || terminated) return;
+    pollOnce();
+    pollTimer = setInterval(pollOnce, 2500);
+  }
+
+  function stopPollingFallback() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function connectSSE() {
+    if (terminated) return;
+    if (!token) {
+      terminateSession('expired', 'UNAUTHORIZED', 'Missing session token. Open the link directly from the desktop app.');
+      return;
+    }
+
+    // Fetch initial snapshot right away for fast first paint and 401 detection
+    pollOnce();
+
+    if (typeof EventSource === 'undefined') {
+      startPollingFallback();
+      return;
+    }
+
+    es = new EventSource('/events?token=' + encodeURIComponent(token));
+
+    es.onopen = function () {
+      if (terminated) return;
+      lastHeartbeatAt = Date.now();
+      setConnection('live', 'LIVE');
+      showBanner('', '');
+      stopPollingFallback();
+    };
+
+    es.addEventListener('state', function (ev) {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data && data.latest) renderState(data.latest);
+      } catch (_) {}
+    });
+
+    es.addEventListener('ping', function () {
+      lastHeartbeatAt = Date.now();
+      updateStaleIndicator();
+    });
+
+    es.addEventListener('session-stopped', function () {
+      terminateSession('stopped', 'STOPPED', 'Companion server stopped on desktop.');
+    });
+
+    es.addEventListener('session-expired', function () {
+      terminateSession('expired', 'SESSION EXPIRED', 'Session token was rotated on desktop. Open the new link to reconnect.');
+    });
+
+    es.onerror = function () {
+      if (terminated) return;
+      setConnection('reconnecting', 'RECONNECTING');
+      startPollingFallback();
+    };
+  }
+
+  setInterval(updateStaleIndicator, 1000);
+  connectSSE();
+})();
+</script>
+</body>
+</html>

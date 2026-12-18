@@ -9,12 +9,13 @@ const {
   systemPreferences,
 } = require("electron");
 const path = require("path");
+const { createCompanionServer } = require("./lib/companion-server");
 
-// Honest app identity (NOT a disguise of a Windows system process).
-// Affects the in-app name and, in a packaged build, the Windows taskbar grouping.
-// The packaged .exe name comes from build.productName / build.executableName in package.json.
-const APP_NAME = "DOM Host";
+// Honest app identity (non-stealth language-support and interview practice copilot).
+const APP_NAME = "Personal Interview Copilot";
 app.setName(APP_NAME);
+
+const companionServer = createCompanionServer();
 
 let win;
 let isVisible = true;
@@ -42,8 +43,8 @@ function createWindow() {
     transparent: true,
     frame: false,
     alwaysOnTop: true,
-    skipTaskbar: true,
-    hasShadow: false,
+    skipTaskbar: false,
+    hasShadow: true,
     resizable: true,
     minWidth: 260,
     minHeight: 260,
@@ -61,10 +62,8 @@ function createWindow() {
 
   win.loadFile("index.html");
 
-  // INVISIBLE to screen sharing (Zoom, Meet, Teams, OBS)
-  win.setContentProtection(true);
-  win.setAlwaysOnTop(true, "screen-saver", 1);
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // Standard visible desktop window (no stealth/screen-share hiding per specification)
+  win.setAlwaysOnTop(true, "floating", 1);
 
   win.on("closed", () => { win = null; });
 }
@@ -163,7 +162,7 @@ function reg(accel, fn) {
 }
 
 app.whenReady().then(async () => {
-  app.setAppUserModelId("com.ghost.interview");
+  app.setAppUserModelId("com.personal.interview-copilot");
 
   // macOS: proactively request the OS-level microphone permission (TCC) so voice
   // works in a packaged build, not just the in-app permission grant below.
@@ -184,6 +183,26 @@ app.whenReady().then(async () => {
 
   // Renderer -> main: resize/reshape the window (compact session square / full panel)
   ipcMain.on("set-window-mode", (_e, mode) => setWindowMode(mode));
+
+  // Narrow IPC bridge for read-only mobile companion server
+  ipcMain.handle("companion-get-status", () => companionServer.getStatus());
+  ipcMain.handle("companion-start", async (_e, opts) => {
+    const safeOpts = {
+      lanEnabled: Boolean(opts && opts.lanEnabled),
+    };
+    if (opts && Number.isInteger(opts.port) && opts.port > 0 && opts.port <= 65535) {
+      safeOpts.port = opts.port;
+    }
+    return companionServer.start(safeOpts);
+  });
+  ipcMain.handle("companion-stop", async () => companionServer.stop());
+  ipcMain.handle("companion-rotate-token", () => companionServer.rotateToken());
+  ipcMain.on("companion-publish", (_e, payload) => {
+    companionServer.publish(payload || {});
+  });
+  ipcMain.on("companion-clear", (_e, mode) => {
+    companionServer.clear(mode);
+  });
 
   // Ctrl+Shift+Space — screenshot + analyze
   reg("CommandOrControl+Shift+Space", () => {
@@ -223,7 +242,13 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on("will-quit", () => globalShortcut.unregisterAll());
+app.on("before-quit", () => {
+  companionServer.stop().catch(() => {});
+});
+app.on("will-quit", () => {
+  globalShortcut.unregisterAll();
+  companionServer.stop().catch(() => {});
+});
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
