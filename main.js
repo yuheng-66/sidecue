@@ -1,6 +1,9 @@
 const {
   app,
   BrowserWindow,
+  Tray,
+  Menu,
+  nativeImage,
   globalShortcut,
   desktopCapturer,
   ipcMain,
@@ -17,7 +20,14 @@ const { loadLocalEnvKeys } = require("./lib/env-loader");
 const APP_NAME = "Personal Interview Copilot";
 app.setName(APP_NAME);
 
-const companionServer = createCompanionServer();
+const TRAY_ONLY_MODE = process.argv.includes("--tray") || process.env.COPILOT_TRAY_ONLY === "1";
+let tray = null;
+
+const companionServer = createCompanionServer({
+  onControl: (cmd) => {
+    send("companion-control", cmd);
+  },
+});
 const RUNTIME_STATUS_FILE = path.join(__dirname, ".companion-runtime.json");
 
 function writeRuntimeStatus(status) {
@@ -40,7 +50,7 @@ function writeRuntimeStatus(status) {
 }
 
 let win;
-let isVisible = true;
+let isVisible = !TRAY_ONLY_MODE;
 let defaultBounds = null;
 let customPos = null;   // set once the user moves the window with Ctrl+Alt+Arrows
 const MOVE_STEP = 60;   // px per key press
@@ -62,10 +72,11 @@ function createWindow() {
     height: height,
     x: width - 488,
     y: 0,
+    show: !TRAY_ONLY_MODE,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
-    skipTaskbar: false,
+    skipTaskbar: TRAY_ONLY_MODE,
     hasShadow: true,
     resizable: true,
     minWidth: 260,
@@ -88,6 +99,30 @@ function createWindow() {
   win.setAlwaysOnTop(true, "floating", 1);
 
   win.on("closed", () => { win = null; });
+}
+
+function setupMenuBarTray() {
+  if (tray) return;
+  try {
+    tray = new Tray(nativeImage.createEmpty());
+    tray.setTitle("🎙 Copilot");
+    tray.setToolTip("Personal Interview Copilot (Background Service)");
+    const rebuildMenu = () => Menu.buildFromTemplate([
+      { label: "Personal Interview Copilot · Running", enabled: false },
+      { type: "separator" },
+      { label: "Toggle Auto Listen (Mac Mic)", click: () => send("companion-control", { action: "toggle-listen" }) },
+      { label: "Send Sample Question", click: () => send("companion-control", { action: "run-sample" }) },
+      { type: "separator" },
+      {
+        label: isVisible ? "Hide Desktop Window" : "Show Desktop Window (Settings)",
+        click: () => { toggleVisibility(); tray.setContextMenu(rebuildMenu()); },
+      },
+      { label: "Quit", click: () => app.quit() },
+    ]);
+    tray.setContextMenu(rebuildMenu());
+  } catch (e) {
+    console.warn("[Copilot] Tray init skipped:", e.message);
+  }
 }
 
 // Compact "session" mode: small semi-transparent square. Full mode: tall side panel.
@@ -195,7 +230,12 @@ app.whenReady().then(() => {
     }
   });
 
+  if (TRAY_ONLY_MODE && process.platform === "darwin" && app.dock) {
+    app.dock.hide();
+  }
+
   createWindow();
+  setupMenuBarTray();
 
   // macOS: request microphone access without blocking window/companion startup
   if (process.platform === "darwin") {

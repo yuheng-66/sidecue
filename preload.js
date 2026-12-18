@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld("electron", {
   companionRotateToken: () => ipcRenderer.invoke("companion-rotate-token"),
   companionPublish:     (payload) => ipcRenderer.send("companion-publish", payload),
   companionClear:       (mode) => ipcRenderer.send("companion-clear", mode),
+  onCompanionControl:   (cb) => ipcRenderer.on("companion-control", (_, cmd) => cb(cmd)),
 });

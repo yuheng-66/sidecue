@@ -1579,6 +1579,7 @@ async function startListening() {
     setStatus('LISTENING', 'listening');
     updateListenStatus(true);
     showListenBar();
+    publishCompanionState({ status: 'LISTENING', mode: config.copilotMode });
     startRecordingChunk();
 
     // Diarization: also monitor my own mic so we know when I'm speaking vs the interviewer.
@@ -1608,6 +1609,7 @@ function stopListening() {
   updateListenStatus(false);
   removeListenBar();
   stopVolumeMeter();
+  publishCompanionState({ status: 'READY', mode: config.copilotMode });
 
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     try { mediaRecorder.stop(); } catch(e) {}
@@ -2121,6 +2123,34 @@ if (window.electron) {
   }
   if (typeof window.electron.onScrollChat === 'function') {
     window.electron.onScrollChat(dir    => scrollChat(dir));
+  }
+  if (typeof window.electron.onCompanionControl === 'function') {
+    window.electron.onCompanionControl((cmd) => {
+      if (!cmd || !cmd.action) return;
+      if (cmd.action === 'toggle-listen') {
+        if (config.answerMode !== 'auto') setAnswerMode('auto');
+        toggleRecord();
+      } else if (cmd.action === 'start-listen') {
+        if (config.answerMode !== 'auto') setAnswerMode('auto');
+        if (!isListening) startListening();
+      } else if (cmd.action === 'stop-listen') {
+        if (manualRecording) stopManualRecording();
+        if (isListening) stopListening();
+      } else if (cmd.action === 'set-mode') {
+        setCopilotMode(cmd.value);
+      } else if (cmd.action === 'set-reply-lang') {
+        config.replyLang = CopilotProtocol.normalizeReplyLang(cmd.value);
+        const sel = document.getElementById('replyLang');
+        if (sel) sel.value = config.replyLang;
+        saveConfig();
+      } else if (cmd.action === 'run-sample') {
+        const q = CopilotProtocol.SAMPLE_QUESTIONS[sampleIdx % CopilotProtocol.SAMPLE_QUESTIONS.length];
+        sampleIdx += 1;
+        sendFollowUp(q, { isSample: true });
+      } else if (cmd.action === 'clear') {
+        clearChat();
+      }
+    });
   }
 }
 

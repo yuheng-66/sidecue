@@ -190,6 +190,45 @@
     top: 0;
   }
   .hidden { display: none !important; }
+  .ctrl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 13px;
+    border-radius: 12px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 96px;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ctrl-btn:active { opacity: 0.78; transform: scale(0.98); }
+  .ctrl-btn.primary {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #6ee7b7;
+    flex: 1.5;
+  }
+  .ctrl-btn.recording {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: rgba(248, 113, 113, 0.65);
+    color: #fecaca;
+    flex: 1.5;
+  }
+  .ctrl-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #bae6fd;
+  }
   .footer-note {
     font-size: 12px;
     color: var(--muted);
@@ -208,6 +247,13 @@
   </header>
 
   <div id="alertBanner" class="banner" role="alert"></div>
+
+  <div class="ctrl-bar" aria-label="Remote Controls">
+    <button id="btnListen" class="ctrl-btn primary" type="button">🎙 開始自動監聽</button>
+    <button id="btnMode" class="ctrl-btn" type="button">切：逐字稿模式</button>
+    <button id="btnLang" class="ctrl-btn" type="button" style="flex:0.7;min-width:68px">Auto</button>
+    <button id="btnSample" class="ctrl-btn" type="button" style="flex:0.8;min-width:74px">Sample</button>
+  </div>
 
   <section id="scriptCard" class="card script hidden" aria-label="Read-Aloud Spoken Script">
     <div class="card-label">
@@ -266,6 +312,10 @@
   const hintsCardEl = document.getElementById('hintsCard');
   const talkingPointsEl = document.getElementById('talkingPoints');
   const modeFooterEl = document.getElementById('modeFooter');
+  const btnListen = document.getElementById('btnListen');
+  const btnMode = document.getElementById('btnMode');
+  const btnLang = document.getElementById('btnLang');
+  const btnSample = document.getElementById('btnSample');
 
   let es = null;
   let pollTimer = null;
@@ -273,6 +323,43 @@
   let lastDataAt = 0;
   let terminated = false;
   let connState = 'reconnecting';
+  let currentMode = 'caption-only';
+  let currentStatus = 'READY';
+  const langCycle = ['auto', 'zh-TW', 'en'];
+  const langLabels = { auto: 'Auto', 'zh-TW': '中文', en: 'EN' };
+  let langIdx = 0;
+
+  async function sendControl(action, value) {
+    if (terminated || !token) return;
+    try {
+      const res = await fetch('/api/control?token=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, value: value || '' }),
+        credentials: 'omit'
+      });
+      if (res.status === 401) {
+        terminateSession('expired', 'SESSION EXPIRED', 'Session token expired. Scan the latest QR code.');
+      }
+    } catch (_) {}
+  }
+
+  btnListen.addEventListener('click', function () {
+    sendControl('toggle-listen');
+  });
+  btnMode.addEventListener('click', function () {
+    const next = currentMode === 'practice' ? 'caption-only' : 'practice';
+    sendControl('set-mode', next);
+  });
+  btnLang.addEventListener('click', function () {
+    langIdx = (langIdx + 1) % langCycle.length;
+    const nextLang = langCycle[langIdx];
+    btnLang.textContent = langLabels[nextLang];
+    sendControl('set-reply-lang', nextLang);
+  });
+  btnSample.addEventListener('click', function () {
+    sendControl('run-sample');
+  });
 
   function setConnection(state, label) {
     connState = state;
@@ -296,13 +383,20 @@
     if (payload.timestamp) lastDataAt = payload.timestamp;
 
     const mode = payload.mode === 'practice' ? 'practice' : 'caption-only';
+    currentMode = mode;
     modePill.className = 'pill ' + (mode === 'practice' ? 'mode-practice' : 'mode-caption');
     modePill.textContent = mode === 'practice' ? 'SPOKEN SCRIPT' : 'CAPTION ONLY';
+    btnMode.textContent = mode === 'practice' ? '目前：逐字稿' : '切：逐字稿模式';
+    btnMode.className = 'ctrl-btn' + (mode === 'practice' ? ' active' : '');
     modeFooterEl.textContent = mode === 'practice'
-      ? 'Read-only mobile companion · Spoken Script Mode (Grounded in your profile)'
-      : 'Read-only mobile companion · Caption & translation only (script hidden)';
+      ? 'Tailscale Mobile Companion · Spoken Script Mode (Grounded in your profile)'
+      : 'Tailscale Mobile Companion · Caption & translation only (script hidden)';
 
     const status = payload.status || 'READY';
+    currentStatus = status;
+    const isRec = status === 'LISTENING' || status === 'RECORDING' || status === 'TRANSCRIBING';
+    btnListen.textContent = isRec ? '⏹ 停止自動監聽' : '🎙 開始自動監聽';
+    btnListen.className = 'ctrl-btn ' + (isRec ? 'recording' : 'primary');
     const sampleTag = payload.is_sample ? ' · SAMPLE' : '';
     activityMeta.textContent = status + sampleTag;
 

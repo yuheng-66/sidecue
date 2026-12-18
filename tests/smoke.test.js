@@ -266,3 +266,44 @@ test('CompanionServer: localhost bind, auth/401, no permissive CORS, read-only 4
     assert.equal(stopped.running, false);
   }
 });
+
+test('CompanionServer: authenticated /api/control forwards allowlisted actions and blocks unauthorized/unknown', async () => {
+  const received = [];
+  const srv = createCompanionServer({
+    heartbeatIntervalMs: 60000,
+    onControl: (cmd) => received.push(cmd)
+  });
+  const st = await srv.start({ bindMode: 'localhost', port: 0 });
+  const base = `http://127.0.0.1:${st.port}`;
+
+  function postJson(url, bodyObj) {
+    return new Promise((resolve, reject) => {
+      const payload = JSON.stringify(bodyObj);
+      const req = http.request(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+      }, (res) => {
+        let out = '';
+        res.setEncoding('utf8');
+        res.on('data', c => { out += c; });
+        res.on('end', () => resolve({ status: res.statusCode, body: out }));
+      });
+      req.on('error', reject);
+      req.end(payload);
+    });
+  }
+
+  try {
+    const unauth = await postJson(`${base}/api/control`, { action: 'toggle-listen' });
+    assert.equal(unauth.status, 401);
+
+    const badAction = await postJson(`${base}/api/control?token=${encodeURIComponent(st.token)}`, { action: 'rm-rf' });
+    assert.equal(badAction.status, 400);
+
+    const ok = await postJson(`${base}/api/control?token=${encodeURIComponent(st.token)}`, { action: 'set-mode', value: 'practice' });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(received, [{ action: 'set-mode', value: 'practice' }]);
+  } finally {
+    await srv.stop();
+  }
+});
