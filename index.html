@@ -625,6 +625,7 @@ let lastFeedState = {
   question_en: '',
   translation_zh_tw: '',
   spoken_script: '',
+  keywords: [],
   talking_points_en: [],
   latency_ms: null,
   provider: '',
@@ -887,6 +888,7 @@ function setCopilotMode(mode) {
     id: lastFeedState.id,
     mode: next,
     spoken_script: next === 'practice' ? lastFeedState.spoken_script : '',
+    keywords: next === 'practice' ? lastFeedState.keywords : [],
     talking_points_en: next === 'practice' ? lastFeedState.talking_points_en : [],
     timestamp: Date.now()
   });
@@ -1128,7 +1130,8 @@ async function runAIExchange(opts = {}) {
     speaker: opts.speaker || '',
     question_en: rawQuestionEn,
     translation_zh_tw: '正在生成中…',
-    spoken_script: activeMode === 'practice' ? '正在依背景生成可直接照唸的逐字稿…' : '',
+    spoken_script: activeMode === 'practice' ? '正在生成開口與關鍵字…' : '',
+    keywords: [],
     talking_points_en: [],
     latency_ms: null,
     is_sample: Boolean(opts.isSample)
@@ -1157,6 +1160,7 @@ async function runAIExchange(opts = {}) {
         question_en: parsed.question_en,
         translation_zh_tw: parsed.translation_zh_tw,
         spoken_script: parsed.spoken_script,
+        keywords: parsed.keywords,
         talking_points_en: parsed.talking_points_en,
         latency_ms: latencyMs,
         provider,

@@ -78,6 +78,7 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_
     question_en: 'Why do you want to study ML?',
     translation_zh_tw: '你為什麼想研讀機器學習？',
     spoken_script: 'Hi, I graduated from NCTU in Industrial Engineering and Management.',
+    keywords: ['NCTU IE', 'Linear Algebra', 'Engineering Math', 'ML/AI', 'Fall 2027', 'Extra6'],
     talking_points_en: ['Point 1', 'Point 2', 'Point 3', 'Point 4']
   });
 
@@ -89,6 +90,7 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_
   assert.equal(captionResult.question_en, 'Why do you want to study ML?');
   assert.equal(captionResult.translation_zh_tw, '你為什麼想研讀機器學習？');
   assert.equal(captionResult.spoken_script, '');
+  assert.deepEqual(captionResult.keywords, []);
   assert.deepEqual(captionResult.talking_points_en, []);
   assert.equal(captionResult.parse_fallback, false);
 
@@ -98,6 +100,7 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_
   });
   assert.equal(practiceResult.mode, 'practice');
   assert.equal(practiceResult.spoken_script, 'Hi, I graduated from NCTU in Industrial Engineering and Management.');
+  assert.deepEqual(practiceResult.keywords, ['NCTU IE', 'Linear Algebra', 'Engineering Math', 'ML/AI', 'Fall 2027']);
   assert.equal(practiceResult.talking_points_en.length, 3);
   assert.deepEqual(practiceResult.talking_points_en, ['Point 1', 'Point 2', 'Point 3']);
 

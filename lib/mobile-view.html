@@ -176,6 +176,31 @@
     font-weight: 400;
     color: var(--muted);
   }
+  .kw-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .kw-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .kw-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
 
   /* TOP CARD: HEARD + TRANSLATION */
   .context-card {
@@ -371,13 +396,17 @@
       </div>
     </section>
 
-    <!-- SECOND: SHORT ~10-WORD SPOKEN OPENER (shown in Script mode) -->
+    <!-- SECOND: SHORT ~10-WORD SPOKEN OPENER + EXTENSION KEYWORDS (shown in Script mode) -->
     <section id="scriptCard" class="hero-card" aria-label="Short Spoken Opener">
       <div class="card-eyebrow">
         <span>開口起手式（約 10 字）</span>
         <span id="scriptMeta" class="meta">READY</span>
       </div>
       <div id="spokenScript" class="script-body placeholder">按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。</div>
+      <div id="kwSection" class="kw-section hidden" aria-label="Keywords to Mention">
+        <div class="card-eyebrow"><span>可延伸關鍵字</span></div>
+        <div id="kwList" class="kw-list"></div>
+      </div>
     </section>
   </main>
 
@@ -417,6 +446,8 @@
   const scriptCard = document.getElementById('scriptCard');
   const scriptMeta = document.getElementById('scriptMeta');
   const spokenScriptEl = document.getElementById('spokenScript');
+  const kwSection = document.getElementById('kwSection');
+  const kwList = document.getElementById('kwList');
 
   const activityMeta = document.getElementById('activityMeta');
   const questionEnEl = document.getElementById('questionEn');
@@ -557,10 +588,24 @@
           ? '正在監聽中，對方講完停頓約 1.8 秒後會給 1 句簡短開口…'
           : '按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。';
       }
+      const kws = Array.isArray(payload.keywords) ? payload.keywords.filter(Boolean).slice(0, 5) : [];
+      kwList.innerHTML = '';
+      if (kws.length > 0) {
+        kws.forEach(function (kw) {
+          const span = document.createElement('span');
+          span.className = 'kw-chip';
+          span.textContent = kw;
+          kwList.appendChild(span);
+        });
+        kwSection.classList.remove('hidden');
+      } else {
+        kwSection.classList.add('hidden');
+      }
       transLabel.textContent = '重點摘要 / 翻譯';
       translationZhEl.classList.remove('hero-size');
     } else {
       scriptCard.classList.add('hidden');
+      kwSection.classList.add('hidden');
       transLabel.textContent = '繁體中文翻譯';
     }
 
