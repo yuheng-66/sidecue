@@ -466,7 +466,7 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 <div id="mobilePane" class="hidden">
   <div class="section-label">Read-Only Mobile Companion (iPhone / iPad Safari)</div>
   <div class="warn-box">
-    Local server binds to <strong>127.0.0.1 (localhost)</strong> by default. Opting in to LAN Wi-Fi serves unencrypted HTTP on your local network — use only on a trusted private Wi-Fi. API keys, full CV/SOP, and disk logs are never sent or saved.
+    Default binds to <strong>127.0.0.1 (localhost)</strong>. <strong>Tailscale</strong> mode binds only to your private Tailscale IP (WireGuard encrypted, works on 4G/5G without same Wi-Fi). <strong>LAN Wi-Fi</strong> serves unencrypted HTTP on your local network — use only on a trusted private Wi-Fi. API keys and full CV are never sent.
   </div>
 
   <div class="companion-box">
@@ -475,10 +475,14 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
       <span id="companionClientsText" style="color:var(--muted)">0 connected</span>
     </div>
 
-    <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-      <input type="checkbox" id="companionLanOptIn" style="width:auto" />
-      Allow LAN Wi-Fi access (opt-in, bind 0.0.0.0 for iPhone/iPad on same Wi-Fi)
-    </label>
+    <div class="field">
+      <label>Network Bind Mode</label>
+      <select id="companionBindMode">
+        <option value="localhost" selected>Localhost only (127.0.0.1 — default)</option>
+        <option value="tailscale">Tailscale only (Encrypted · 4G/5G OK)</option>
+        <option value="lan">Same Wi-Fi LAN + Tailscale (0.0.0.0 · unencrypted LAN HTTP)</option>
+      </select>
+    </div>
 
     <div class="btn-row">
       <button class="btn-primary" id="btnCompanionStart" style="padding:8px 10px">▶ Start Companion</button>
@@ -492,7 +496,11 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 
   <div id="companionLinksBox" class="companion-box" style="display:none">
     <div class="section-label">Pairing Links (Token Required)</div>
-    <div class="field">
+    <div class="field" id="companionTsSection" style="display:none">
+      <label>Tailscale (Encrypted — open in iPhone/iPad Safari on 4G/5G or any Wi-Fi)</label>
+      <div id="companionTsList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="field" id="companionLocalSection" style="display:none">
       <label>This Computer (Localhost)</label>
       <div class="companion-url-row">
         <input type="text" id="companionLocalUrl" readonly />
@@ -500,7 +508,7 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
       </div>
     </div>
     <div class="field" id="companionLanSection" style="display:none">
-      <label>Same Wi-Fi (Open in iPhone / iPad Safari)</label>
+      <label>Same Wi-Fi LAN (Unencrypted HTTP)</label>
       <div id="companionLanList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
   </div>
@@ -535,7 +543,7 @@ let config = {
   silenceThresh: 1800,
   answerMode: 'manual',   // 'manual' = tap to start / tap to stop, 'auto' = answer on every pause
   whisperLang: 'en',
-  companionLanOptIn: false,
+  companionBindMode: 'localhost',
   ollamaEnabled: false,
   ollamaModel: 'llama3.1:8b',
   ollamaUrl: 'http://localhost:11434'
@@ -644,8 +652,8 @@ try {
     const el = document.getElementById(id);
     if (el && config[id] !== undefined) el.value = config[id];
   });
-  const lanChk = document.getElementById('companionLanOptIn');
-  if (lanChk) lanChk.checked = !!config.companionLanOptIn;
+  const bmEl = document.getElementById('companionBindMode');
+  if (bmEl && config.companionBindMode) bmEl.value = config.companionBindMode;
   const ollamaChk = document.getElementById('ollamaEnabled');
   if (ollamaChk) ollamaChk.checked = !!config.ollamaEnabled;
 
@@ -2283,37 +2291,61 @@ document.getElementById('btnTestOllama')?.addEventListener('click', testOllama);
 // ══════════════════════════════════════════════
 //  MOBILE COMPANION SERVER CONTROLS
 // ══════════════════════════════════════════════
+function renderUrlList(container, urls) {
+  container.innerHTML = '';
+  urls.forEach(url => {
+    const row = document.createElement('div');
+    row.className = 'companion-url-row';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.readOnly = true; inp.value = url;
+    const btn = document.createElement('button');
+    btn.className = 'btn-test'; btn.textContent = 'Copy';
+    btn.addEventListener('click', () => copyText(btn, url));
+    row.appendChild(inp); row.appendChild(btn);
+    container.appendChild(row);
+  });
+}
+
 function renderCompanionStatus(st) {
   const statusEl = document.getElementById('companionStatusText');
   const clientsEl = document.getElementById('companionClientsText');
   const linksBox = document.getElementById('companionLinksBox');
+  const localSection = document.getElementById('companionLocalSection');
   const localInput = document.getElementById('companionLocalUrl');
+  const tsSection = document.getElementById('companionTsSection');
+  const tsList = document.getElementById('companionTsList');
   const lanSection = document.getElementById('companionLanSection');
   const lanList = document.getElementById('companionLanList');
+  const bmEl = document.getElementById('companionBindMode');
   if (!st || !statusEl) return;
 
   if (st.running) {
-    statusEl.textContent = st.lanEnabled
-      ? `Status: RUNNING (LAN :${st.port})`
-      : `Status: RUNNING (localhost :${st.port})`;
+    const modeLabel = st.bindMode === 'tailscale'
+      ? `Tailscale ${st.host}:${st.port}`
+      : st.bindMode === 'lan' ? `LAN + Tailscale :${st.port}` : `localhost :${st.port}`;
+    statusEl.textContent = `Status: RUNNING (${modeLabel})`;
     statusEl.style.color = 'var(--green)';
     clientsEl.textContent = `${st.clientsCount || 0} connected`;
+    if (bmEl && st.bindMode) bmEl.value = st.bindMode;
     linksBox.style.display = 'flex';
-    localInput.value = st.localUrl || '';
-    lanList.innerHTML = '';
-    if (st.lanEnabled && Array.isArray(st.lanUrls) && st.lanUrls.length) {
+
+    if (st.localUrl) {
+      localSection.style.display = 'flex';
+      localInput.value = st.localUrl;
+    } else {
+      localSection.style.display = 'none';
+    }
+
+    if (Array.isArray(st.tailscaleUrls) && st.tailscaleUrls.length) {
+      tsSection.style.display = 'flex';
+      renderUrlList(tsList, st.tailscaleUrls);
+    } else {
+      tsSection.style.display = 'none';
+    }
+
+    if (Array.isArray(st.lanUrls) && st.lanUrls.length) {
       lanSection.style.display = 'flex';
-      st.lanUrls.forEach(url => {
-        const row = document.createElement('div');
-        row.className = 'companion-url-row';
-        const inp = document.createElement('input');
-        inp.type = 'text'; inp.readOnly = true; inp.value = url;
-        const btn = document.createElement('button');
-        btn.className = 'btn-test'; btn.textContent = 'Copy';
-        btn.addEventListener('click', () => copyText(btn, url));
-        row.appendChild(inp); row.appendChild(btn);
-        lanList.appendChild(row);
-      });
+      renderUrlList(lanList, st.lanUrls);
     } else {
       lanSection.style.display = 'none';
     }
@@ -2330,17 +2362,17 @@ async function refreshCompanionStatus() {
   try { renderCompanionStatus(await window.electron.companionGetStatus()); } catch (_) {}
 }
 
-document.getElementById('companionLanOptIn')?.addEventListener('change', (e) => {
-  config.companionLanOptIn = !!e.target.checked;
+document.getElementById('companionBindMode')?.addEventListener('change', (e) => {
+  config.companionBindMode = e.target.value || 'localhost';
   saveConfig();
 });
 document.getElementById('btnCompanionStart')?.addEventListener('click', async () => {
   if (!window.electron?.companionStart) return;
-  const lanEnabled = !!document.getElementById('companionLanOptIn')?.checked;
-  config.companionLanOptIn = lanEnabled;
+  const bindMode = document.getElementById('companionBindMode')?.value || 'localhost';
+  config.companionBindMode = bindMode;
   saveConfig();
   try {
-    const st = await window.electron.companionStart({ lanEnabled });
+    const st = await window.electron.companionStart({ bindMode });
     renderCompanionStatus(st);
     publishCompanionState({ ...lastFeedState, mode: config.copilotMode });
   } catch (err) {

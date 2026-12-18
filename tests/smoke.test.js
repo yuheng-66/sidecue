@@ -8,8 +8,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const protocol = require('../lib/copilot-protocol');
-const { createCompanionServer } = require('../lib/companion-server');
+const { createCompanionServer, isTailscaleIPv4 } = require('../lib/companion-server');
 const { parseEnvContent } = require('../lib/env-loader');
+
+test('CompanionServer: classifies Tailscale 100.64.0.0/10 CGNAT addresses accurately', () => {
+  assert.equal(isTailscaleIPv4('100.76.44.49'), true);
+  assert.equal(isTailscaleIPv4('100.64.0.1'), true);
+  assert.equal(isTailscaleIPv4('100.127.255.254'), true);
+  assert.equal(isTailscaleIPv4('100.63.255.255'), false);
+  assert.equal(isTailscaleIPv4('100.128.0.1'), false);
+  assert.equal(isTailscaleIPv4('192.168.1.106'), false);
+});
 
 test('EnvLoader: parses allowed API keys from .env format and ignores unknown/comment lines', () => {
   const parsed = parseEnvContent([

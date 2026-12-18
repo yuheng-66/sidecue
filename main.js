@@ -9,6 +9,7 @@ const {
   systemPreferences,
 } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const { createCompanionServer } = require("./lib/companion-server");
 const { loadLocalEnvKeys } = require("./lib/env-loader");
 
@@ -17,6 +18,26 @@ const APP_NAME = "Personal Interview Copilot";
 app.setName(APP_NAME);
 
 const companionServer = createCompanionServer();
+const RUNTIME_STATUS_FILE = path.join(__dirname, ".companion-runtime.json");
+
+function writeRuntimeStatus(status) {
+  try {
+    if (status && status.running) {
+      fs.writeFileSync(RUNTIME_STATUS_FILE, JSON.stringify({
+        running: true,
+        bindMode: status.bindMode,
+        host: status.host,
+        port: status.port,
+        localUrl: status.localUrl,
+        tailscaleUrls: status.tailscaleUrls,
+        lanUrls: status.lanUrls,
+        updatedAt: Date.now()
+      }, null, 2), { mode: 0o600 });
+    } else if (fs.existsSync(RUNTIME_STATUS_FILE)) {
+      fs.unlinkSync(RUNTIME_STATUS_FILE);
+    }
+  } catch (_) {}
+}
 
 let win;
 let isVisible = true;
@@ -194,19 +215,39 @@ app.whenReady().then(async () => {
     const safeOpts = {
       lanEnabled: Boolean(opts && opts.lanEnabled),
     };
+    if (opts && ["localhost", "tailscale", "lan"].includes(opts.bindMode)) {
+      safeOpts.bindMode = opts.bindMode;
+    }
     if (opts && Number.isInteger(opts.port) && opts.port > 0 && opts.port <= 65535) {
       safeOpts.port = opts.port;
     }
-    return companionServer.start(safeOpts);
+    const st = await companionServer.start(safeOpts);
+    writeRuntimeStatus(st);
+    return st;
   });
-  ipcMain.handle("companion-stop", async () => companionServer.stop());
-  ipcMain.handle("companion-rotate-token", () => companionServer.rotateToken());
+  ipcMain.handle("companion-stop", async () => {
+    const st = await companionServer.stop();
+    writeRuntimeStatus(st);
+    return st;
+  });
+  ipcMain.handle("companion-rotate-token", () => {
+    const st = companionServer.rotateToken();
+    writeRuntimeStatus(st);
+    return st;
+  });
   ipcMain.on("companion-publish", (_e, payload) => {
     companionServer.publish(payload || {});
   });
   ipcMain.on("companion-clear", (_e, mode) => {
     companionServer.clear(mode);
   });
+
+  // Optional CLI/env auto-start for mobile companion (off by default unless explicitly requested)
+  const autoArg = process.argv.find(a => a.startsWith("--companion="));
+  const autoMode = autoArg ? autoArg.split("=")[1] : (process.env.COPILOT_START_COMPANION || "");
+  if (["localhost", "tailscale", "lan"].includes(autoMode)) {
+    companionServer.start({ bindMode: autoMode }).then(st => writeRuntimeStatus(st)).catch(() => {});
+  }
 
   // Ctrl+Shift+Space — screenshot + analyze
   reg("CommandOrControl+Shift+Space", () => {
@@ -247,10 +288,12 @@ app.whenReady().then(async () => {
 });
 
 app.on("before-quit", () => {
+  writeRuntimeStatus({ running: false });
   companionServer.stop().catch(() => {});
 });
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
+  writeRuntimeStatus({ running: false });
   companionServer.stop().catch(() => {});
 });
 app.on("window-all-closed", () => {
