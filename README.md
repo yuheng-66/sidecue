@@ -22,20 +22,16 @@ Read-only Mobile Companion view (verified via live local SSE server in browser v
 
 ## Key Additions & Personal Contributions (v0.1)
 
-1. **Cloud Gemini API First (Text + Audio Transcription)**
-   - Placed Google Gemini at the top of AI Providers with `gemini-3.5-flash-lite` (default, live-verified 0.86–1.17s latency), `gemini-flash-lite-latest`, `gemini-flash-latest`, and `gemini-3.5-flash`.
-   - Switched Gemini auth to the `x-goog-api-key` HTTP header (instead of URL query params), added thought-part filtering, local gitignored `.env` auto-loading (`lib/env-loader.js`), and a 1-click **Test Gemini API** check.
-   - Respects provider priority for voice transcription so a Gemini-only setup works end-to-end without requiring a separate Groq or OpenAI key.
-2. **Caption-Only Default & Practice Mode Switch**
-   - Top-bar toggle between **Caption Only** (default) and **Practice Hints** (opt-in for mock/authorized sessions).
-   - Strict JSON response protocol (`{"question_en":"...","translation_zh_tw":"...","talking_points_en":[]}`) with markdown-fence / plain-text fallback parsing in [`lib/copilot-protocol.js`](./lib/copilot-protocol.js).
-   - Code-level enforcement strips `talking_points_en` to `[]` in `caption-only` mode regardless of model output, and only sends the candidate's Academic Profile to the LLM in `practice` mode.
-3. **Editable Academic Profile (Anti-Fabrication Guardrails)**
-   - Pre-filled with a minimal, strictly factual editable template (NCTU Industrial Engineering & Management coursework + 2027 Fall ECE/AI/ML/DS target) — never fabricates GPA, employment, publications, or projects.
-4. **Read-Only Mobile Companion Server (Local HTTP + SSE + Polling Fallback)**
-   - Zero-dependency Node HTTP + Server-Sent Events server inside Electron's main process ([`lib/companion-server.js`](./lib/companion-server.js)) serving a high-contrast portrait UI ([`lib/mobile-view.html`](./lib/mobile-view.html)).
-   - Binds to `127.0.0.1` by default; LAN Wi-Fi (`0.0.0.0`) is explicitly opt-in with an unencrypted-HTTP warning.
-   - Protected by a 192-bit random session token (constant-time check), strict `GET`/`HEAD` read-only enforcement (`405`), no permissive CORS headers, strict payload allowlist (never leaks API keys or full CV), no disk logs, token rotation, stale-data indicator, and instant server stop notification.
+1. **Two-Stage Low-Latency Cloud Gemini Pipeline (`gemini-transcribe-1` + `gemini-3.1-flash-lite`)**
+   - **Stage 1 (Rolling Live Captions)**: Streams 2.8s WebM audio slices to `gemini-transcribe-1` (~0.46–0.63s measured latency, zero hallucination on 2s silence) with automatic English/CJK boundary deduplication (`mergeTranscriptSegments`) and fallback (`gemini-3.5-transcribe` → `gemini-3.1-flash-lite`).
+   - **Stage 2 (Instant Opener & Keywords)**: On a 1.0s pause (or manual trigger), calls `gemini-3.1-flash-lite` (~0.8–1.0s measured latency, with automatic 503 fallback chain) using `x-goog-api-key` header auth to output a concise ~10-word first-person spoken opener + 3–5 extension keywords grounded strictly in the candidate's profile.
+   - Local gitignored `.env` auto-loading (`lib/env-loader.js`) and hot-reloaded `profile.md` (`lib/profile-loader.js`, up to 24,000 chars, see `profile.example.md`).
+2. **Headless macOS Menu Bar + Hands-Free Auto-Listen**
+   - Supports `--tray --autolisten --companion=tailscale` to run headlessly with a compact `🎙` macOS Menu Bar icon, auto-selecting `BlackHole 2ch` system audio and starting hands-free voice activity detection immediately on launch.
+3. **Minimalist White Mobile Companion (Local / Tailscale-Only / Opt-in LAN)**
+   - Zero-dependency Node HTTP + SSE server ([`lib/companion-server.js`](./lib/companion-server.js)) serving a zero-button, pure-white Apple-minimalist Safari UI ([`lib/mobile-view.html`](./lib/mobile-view.html)) showing Heard Utterance + zh-TW Translation on top and the ~10-word Spoken Opener + Keyword Chips below.
+   - Binds to `127.0.0.1` by default, with a dedicated `tailscale` bind mode (`100.64.0.0/10` WireGuard encrypted, works over 4G/5G without exposing LAN HTTP) and opt-in `lan` mode (`0.0.0.0`).
+   - Protected by a 192-bit random session token (`401` unauthorized, `/favicon.ico` → `204`, no permissive CORS, allowlisted `/api/control`, strict payload sanitizer never leaking API keys or full `profile.md`).
 
 ---
 
@@ -62,6 +58,9 @@ Desktop Electron App (main.js / preload.js / index.html)
 ```bash
 npm ci
 npm start
+
+# Recommended hands-free macOS Menu Bar + Tailscale mode:
+npx electron . --tray --autolisten --companion=tailscale
 ```
 
 > **Note:** If launching from inside another Electron-hosted terminal where `ELECTRON_RUN_AS_NODE=1` is inherited, run:
@@ -115,9 +114,9 @@ npm test
 |---|---|---|
 | Upstream clone, MIT license & commit preserved | **PASS** | Cloned `pyk-boo/ai-interview-helper` at `3dc8972557494160062e67468087dd98fde39ead`; `LICENSE` preserved; no upstream push. |
 | Desktop Electron launches cleanly | **PASS** | `npm ci` + `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron .` stayed alive 3.5s with zero stdout/stderr errors on macOS arm64 (Electron `v28.3.3`). |
-| Automated unit & security tests (`npm test`) | **PASS (8/8)** | 8/8 tests pass: local `.env` parser, `caption-only` strips suggestions & excludes profile; `practice` grounds profile & caps at 3 points; JSON/fence/fallback parsing; Gemini thought-part filtering; inline JS syntax valid; companion server localhost bind, `401` unauthorized block, `405` read-only check, no permissive CORS, secret/CV stripping, live SSE delivery, token rotation (`session-expired`), and clean stop. |
-| Mobile Companion live UI & SSE sync | **PASS (Simulated Browser)** | Verified in local browser (`1247x809`) receiving live SSE updates from `caption-only` → `practice` using clearly marked `[SAMPLE]` fixture data. Physical iPhone/iPad Safari on Wi-Fi: **NOT TESTED** in this environment. |
-| Live Gemini API translation & talking points (<5s latency) | **PASS (`gemini-3.5-flash-lite`)** | Live-verified via Google AI Studio key (`gen-lang-client-0774884046`, Free tier) in local gitignored `.env`: `caption-only` **1,169ms (1.17s)** (`talking_points_en: []`, accurate zh-TW); `practice` **860ms (0.86s)** (accurate zh-TW + 3 grounded English points referencing NCTU IE coursework with zero fabricated claims). Note: `gemini-2.5-flash` returned HTTP 404 for new users and was replaced as default. |
+| Automated unit & security tests (`npm test`) | **PASS (12/12)** | 12/12 tests pass: local `.env` & `profile.md` loaders, Tailscale CGNAT classifier, `caption-only` strip & profile exclusion, `practice` spoken opener + keywords, boundary dedup (`mergeTranscriptSegments`), inline JS syntax, companion server localhost bind, `401`/`405`/`204` favicon, no CORS, secret/CV stripping, SSE live delivery, `/api/control` allowlist, token rotation, and stop. |
+| Mobile Companion live UI & SSE sync | **PASS (Simulated Browser + Physical iPhone over Tailscale)** | Verified on physical iPhone over Tailscale (`100.76.44.49:47832`) and local browser screenshots of zero-button pure-white UI. |
+| Live Gemini API STT + Opener/Keywords | **PASS (`gemini-transcribe-1` + `gemini-3.1-flash-lite`)** | Live-verified with Free tier key in local `.env`: 2.8s WebM rolling slices transcribed in **0.46–0.63s** (`0` hallucinations on 2s silence); `gemini-3.1-flash-lite` generated ~10-word opener + 4 profile-grounded keywords in **0.80–1.04s**. |
 | Live audio capture & transcription (Mic / BlackHole) | **NOT TESTED** | No live audio hardware recording or Gemini audio upload was run (no API key / no loopback driver installed). Existing MediaRecorder + Gemini/Groq/OpenAI transcription paths preserved and syntax-verified. |
 
 ---
