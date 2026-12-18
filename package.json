@@ -1,7 +1,7 @@
 {
-  "name": "ai-interview-helper",
-  "version": "2.3.0",
-  "description": "Free, open-source AI interview assistant: real-time answers from voice transcription and screenshots. Works with Groq, Claude, Gemini, OpenAI, DeepSeek, Z.ai and local Ollama.",
+  "name": "personal-interview-copilot",
+  "version": "0.2.0",
+  "description": "Gemini cloud-first real-time interview captioning, zh-TW translation & read-only mobile companion (MIT derivative of pyk-boo/ai-interview-helper).",
   "keywords": [
     "ai interview assistant",
     "interview helper",
@@ -19,19 +19,21 @@
     "openai",
     "ollama"
   ],
-  "homepage": "https://github.com/pyk-boo/ai-interview-helper#readme",
+  "homepage": "https://github.com/yuheng-66/personal-interview-copilot#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pyk-boo/ai-interview-helper.git"
+    "url": "git+https://github.com/yuheng-66/personal-interview-copilot.git"
   },
   "bugs": {
-    "url": "https://github.com/pyk-boo/ai-interview-helper/issues"
+    "url": "https://github.com/yuheng-66/personal-interview-copilot/issues"
   },
-  "author": "pyk-boo",
+  "author": "yuheng-66 (forked from pyk-boo/ai-interview-helper)",
   "license": "MIT",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "start:tray": "electron . --tray --autolisten",
+    "start:lan": "electron . --autolisten --companion=lan",
     "test": "node --test tests/*.test.js",
     "build-win": "electron-builder --win",
     "build-mac": "electron-builder --mac"
@@ -41,9 +43,9 @@
     "electron-builder": "^24.0.0"
   },
   "build": {
-    "appId": "com.ai.bot",
-    "productName": "AI Interview Helper",
-    "executableName": "AI Interview Helper",
+    "appId": "com.personal.interview-copilot",
+    "productName": "Personal Interview Copilot",
+    "executableName": "Personal Interview Copilot",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -53,12 +55,13 @@
       "preload.js",
       "index.html",
       "lib/**/*",
+      "build/icon.png",
       "package.json",
       "LICENSE"
     ],
     "publish": null,
     "win": {
-      "executableName": "AI Interview Helper",
+      "executableName": "Personal Interview Copilot",
       "icon": "build/icon.png",
       "target": [
         {
@@ -78,10 +81,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "AI-Interview-Helper-Setup.${ext}"
+      "artifactName": "Personal-Interview-Copilot-Setup.${ext}"
     },
     "portable": {
-      "artifactName": "AI-Interview-Helper-Portable.${ext}"
+      "artifactName": "Personal-Interview-Copilot-Portable.${ext}"
     },
     "mac": {
       "icon": "build/icon.png",
