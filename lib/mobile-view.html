@@ -12,9 +12,8 @@
   :root {
     --bg: #ffffff;
     --surface: #f5f5f7;
-    --surface-hover: #ececef;
     --border: rgba(0, 0, 0, 0.07);
-    --border-strong: rgba(0, 0, 0, 0.12);
+    --border-strong: rgba(0, 0, 0, 0.11);
     --ink: #1d1d1f;
     --ink-secondary: #424245;
     --muted: #86868b;
@@ -22,8 +21,7 @@
     --green: #16a34a;
     --amber: #d97706;
     --red: #e11d48;
-    --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.045);
-    --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-card: 0 2px 18px rgba(0, 0, 0, 0.045);
   }
   html, body {
     min-height: 100%;
@@ -41,10 +39,10 @@
     max-width: 680px;
     margin: 0 auto;
     padding-top: max(12px, env(safe-area-inset-top));
-    padding-bottom: calc(156px + env(safe-area-inset-bottom));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 
-  /* MINIMAL TOP HEADER */
+  /* MINIMAL TOP STATUS LINE */
   .top-bar {
     display: flex;
     align-items: center;
@@ -68,15 +66,24 @@
     transition: background 0.25s;
   }
   .status-dot.live { background: var(--green); }
-  .status-dot.recording {
-    background: var(--red);
-    box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16);
-    animation: pulse 1.4s ease-in-out infinite;
+  .status-dot.listening {
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.14);
+    animation: pulseGreen 1.8s ease-in-out infinite;
+  }
+  .status-dot.active {
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.16);
+    animation: pulseBlue 1.1s ease-in-out infinite;
   }
   .status-dot.stopped, .status-dot.expired { background: var(--red); }
-  @keyframes pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.28); }
-    50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+  @keyframes pulseGreen {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.24); }
+    50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, 0); }
+  }
+  @keyframes pulseBlue {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 113, 227, 0.28); }
+    50% { box-shadow: 0 0 0 6px rgba(0, 113, 227, 0); }
   }
   .status-title {
     font-size: 14px;
@@ -94,7 +101,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 150px;
+    max-width: 170px;
   }
   .stale-text {
     font-size: 12px;
@@ -105,15 +112,14 @@
   }
   .stale-text.warn { color: var(--amber); font-weight: 600; }
 
-  /* MAIN CONTENT */
+  /* CLEAN TWO-CARD CONTENT — ZERO BUTTONS */
   .content {
     flex: 1;
-    padding: 16px 18px 20px;
+    padding: 18px 18px 24px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
-
   .banner {
     display: none;
     padding: 12px 15px;
@@ -134,16 +140,23 @@
     color: #92400e;
   }
 
-  /* OPENER SCRIPT CARD */
-  .hero-card {
-    background: #ffffff;
-    border: 1.5px solid var(--border-strong);
-    border-radius: 20px;
-    padding: 18px 18px;
-    box-shadow: var(--shadow-card);
+  /* TOP CARD: HEARD UTTERANCE + TRANSLATION */
+  .context-card {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+  }
+  .context-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .context-divider {
+    height: 1px;
+    background: var(--border);
   }
   .card-eyebrow {
     display: flex;
@@ -162,141 +175,6 @@
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
   }
-  .script-body {
-    font-size: clamp(22px, 6vw, 27px);
-    font-weight: 600;
-    color: var(--ink);
-    line-height: 1.5;
-    letter-spacing: -0.015em;
-    word-break: break-word;
-    white-space: pre-wrap;
-  }
-  .script-body.placeholder {
-    font-size: 16px;
-    font-weight: 400;
-    color: var(--muted);
-  }
-  .kw-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 10px;
-    margin-top: 4px;
-    border-top: 1px solid var(--border);
-  }
-  .kw-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  .kw-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: -0.005em;
-  }
-
-  /* TOP CARD: HEARD + TRANSLATION */
-  .context-card {
-    background: var(--surface);
-    border-radius: 20px;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-  }
-  .context-block {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .context-divider {
-    height: 1px;
-    background: var(--border);
-  }
-  .heard-text {
-    font-size: clamp(18px, 4.8vw, 21px);
-    font-weight: 500;
-    color: var(--ink);
-    line-height: 1.48;
-    word-break: break-word;
-  }
-  .trans-text {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--ink-secondary);
-    line-height: 1.5;
-    word-break: break-word;
-  }
-  .trans-text.hero-size {
-    font-size: clamp(20px, 5.4vw, 24px);
-    font-weight: 500;
-    color: var(--ink);
-    line-height: 1.55;
-  }
-  .placeholder-sm {
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 15px;
-  }
-
-  .hidden { display: none !important; }
-
-  /* STICKY GLASS BOTTOM DOCK */
-  .dock-wrap {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.88);
-    -webkit-backdrop-filter: blur(22px);
-    backdrop-filter: blur(22px);
-    border-top: 1px solid var(--border);
-    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
-    z-index: 20;
-  }
-  .dock-inner {
-    max-width: 680px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .dock-top-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .btn-listen {
-    flex: 1;
-    appearance: none;
-    border: none;
-    border-radius: 14px;
-    height: 46px;
-    padding: 0 18px;
-    background: var(--ink);
-    color: #ffffff;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: transform 0.12s, background 0.2s, opacity 0.15s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-listen:active { transform: scale(0.98); opacity: 0.9; }
-  .btn-listen.recording {
-    background: var(--red);
-  }
   .live-chip {
     display: inline-flex;
     align-items: center;
@@ -310,97 +188,96 @@
     height: 6px;
     border-radius: 50%;
     background: var(--accent);
-    animation: pulse 1.1s ease-in-out infinite;
+    animation: pulseBlue 1.1s ease-in-out infinite;
   }
-  .btn-answer-now {
-    appearance: none;
-    border: none;
-    background: var(--accent);
-    color: #ffffff;
-    border-radius: 14px;
-    height: 46px;
-    padding: 0 15px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: transform 0.12s, opacity 0.15s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .btn-answer-now:active { transform: scale(0.97); opacity: 0.88; }
-  .btn-sample {
-    appearance: none;
-    border: 1px solid var(--border-strong);
-    background: #ffffff;
+  .heard-text {
+    font-size: clamp(18px, 4.9vw, 22px);
+    font-weight: 500;
     color: var(--ink);
-    border-radius: 14px;
-    height: 46px;
-    padding: 0 13px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
+    line-height: 1.5;
+    word-break: break-word;
   }
-  .btn-sample:active { background: var(--surface); transform: scale(0.98); }
-
-  .dock-pills {
-    display: grid;
-    grid-template-columns: 1.2fr 1.05fr 0.65fr 0.58fr;
-    gap: 7px;
-    align-items: center;
+  .trans-text {
+    font-size: 16.5px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    line-height: 1.52;
+    word-break: break-word;
   }
-  .seg {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    background: var(--surface);
-    padding: 3px;
-    border-radius: 11px;
-    gap: 2px;
+  .trans-text.hero-size {
+    font-size: clamp(20px, 5.4vw, 24px);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.55;
   }
-  .seg-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
+  .placeholder-sm {
     color: var(--muted);
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 7px 4px;
-    border-radius: 8px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s;
-    -webkit-tap-highlight-color: transparent;
+    font-weight: 400;
+    font-size: 15.5px;
   }
-  .seg-btn.active {
+
+  /* BOTTOM CARD: ~10-WORD OPENER + EXTENSION KEYWORDS */
+  .hero-card {
     background: #ffffff;
-    color: var(--ink);
-    box-shadow: var(--shadow-pill);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 22px;
+    padding: 20px 20px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .lang-btn {
-    appearance: none;
-    border: none;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 12.5px;
+  .script-body {
+    font-size: clamp(22px, 6vw, 28px);
     font-weight: 600;
-    height: 36px;
-    border-radius: 11px;
-    cursor: pointer;
-    white-space: nowrap;
-    -webkit-tap-highlight-color: transparent;
+    color: var(--ink);
+    line-height: 1.48;
+    letter-spacing: -0.015em;
+    word-break: break-word;
+    white-space: pre-wrap;
   }
-  .lang-btn:active { background: var(--surface-hover); }
+  .script-body.placeholder {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .kw-section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-top: 12px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+  }
+  .kw-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kw-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
   <header class="top-bar" aria-live="polite">
     <div class="status-group">
       <span id="statusDot" class="status-dot"></span>
-      <span id="statusTitle" class="status-title">Connecting…</span>
+      <span id="statusTitle" class="status-title">連線中…</span>
       <span id="deviceTag" class="device-tag">BlackHole 2ch</span>
     </div>
-    <span id="staleText" class="stale-text">Ready</span>
+    <span id="staleText" class="stale-text">待命</span>
   </header>
 
   <main class="content">
@@ -411,9 +288,9 @@
       <div class="context-block">
         <div class="card-eyebrow">
           <span>對方說的話</span>
-          <span id="activityMeta" class="meta">READY</span>
+          <span id="activityMeta" class="meta">自動監聽中</span>
         </div>
-        <div id="questionEn" class="heard-text placeholder-sm">等待語音輸入…</div>
+        <div id="questionEn" class="heard-text placeholder-sm">自動待命中，對方一說話就會即時顯示在這裡…</div>
       </div>
 
       <div id="transDivider" class="context-divider"></div>
@@ -423,45 +300,23 @@
           <span id="transLabel">翻譯 / 重點</span>
           <span id="latencyMeta" class="meta"></span>
         </div>
-        <div id="translationZh" class="trans-text placeholder-sm">等待回應…</div>
+        <div id="translationZh" class="trans-text placeholder-sm">等待語音輸入…</div>
       </div>
     </section>
 
-    <!-- SECOND: SHORT ~10-WORD SPOKEN OPENER + EXTENSION KEYWORDS (shown in Script mode) -->
+    <!-- BOTTOM: SHORT ~10-WORD OPENER + EXTENSION KEYWORDS -->
     <section id="scriptCard" class="hero-card" aria-label="Short Spoken Opener">
       <div class="card-eyebrow">
-        <span>開口起手式（約 10 字）</span>
-        <span id="scriptMeta" class="meta">READY</span>
+        <span>開口起手式</span>
+        <span id="scriptMeta" class="meta">就緒</span>
       </div>
-      <div id="spokenScript" class="script-body placeholder">按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。</div>
+      <div id="spokenScript" class="script-body placeholder">對方講完停頓約 1 秒後，這裡會自動跳出簡短開口句與關鍵字。</div>
       <div id="kwSection" class="kw-section hidden" aria-label="Keywords to Mention">
         <div class="card-eyebrow"><span>可延伸關鍵字</span></div>
         <div id="kwList" class="kw-list"></div>
       </div>
     </section>
   </main>
-
-  <div class="dock-wrap">
-    <div class="dock-inner">
-      <div class="dock-top-row">
-        <button id="btnListen" class="btn-listen" type="button">開始自動監聽</button>
-        <button id="btnAnswerNow" class="btn-answer-now" type="button">⚡ 立刻出開口</button>
-        <button id="btnNext" class="btn-sample" type="button">下一題</button>
-      </div>
-      <div class="dock-pills">
-        <div class="seg" role="group" aria-label="Audio Source">
-          <button id="srcSystem" class="seg-btn active" type="button">系統音訊</button>
-          <button id="srcMic" class="seg-btn" type="button">麥克風</button>
-        </div>
-        <div class="seg" role="group" aria-label="Copilot Mode">
-          <button id="modeScript" class="seg-btn active" type="button">逐字稿</button>
-          <button id="modeCaption" class="seg-btn" type="button">僅翻譯</button>
-        </div>
-        <button id="btnLang" class="lang-btn" type="button">Auto</button>
-        <button id="btnSample" class="lang-btn" type="button">試跑</button>
-      </div>
-    </div>
-  </div>
 
 <script>
 (function () {
@@ -476,12 +331,6 @@
   const staleText = document.getElementById('staleText');
   const alertBanner = document.getElementById('alertBanner');
 
-  const scriptCard = document.getElementById('scriptCard');
-  const scriptMeta = document.getElementById('scriptMeta');
-  const spokenScriptEl = document.getElementById('spokenScript');
-  const kwSection = document.getElementById('kwSection');
-  const kwList = document.getElementById('kwList');
-
   const activityMeta = document.getElementById('activityMeta');
   const questionEnEl = document.getElementById('questionEn');
   const transDivider = document.getElementById('transDivider');
@@ -490,15 +339,11 @@
   const latencyMeta = document.getElementById('latencyMeta');
   const translationZhEl = document.getElementById('translationZh');
 
-  const btnListen = document.getElementById('btnListen');
-  const btnAnswerNow = document.getElementById('btnAnswerNow');
-  const btnNext = document.getElementById('btnNext');
-  const btnSample = document.getElementById('btnSample');
-  const srcSystem = document.getElementById('srcSystem');
-  const srcMic = document.getElementById('srcMic');
-  const modeScript = document.getElementById('modeScript');
-  const modeCaption = document.getElementById('modeCaption');
-  const btnLang = document.getElementById('btnLang');
+  const scriptCard = document.getElementById('scriptCard');
+  const scriptMeta = document.getElementById('scriptMeta');
+  const spokenScriptEl = document.getElementById('spokenScript');
+  const kwSection = document.getElementById('kwSection');
+  const kwList = document.getElementById('kwList');
 
   let es = null;
   let pollTimer = null;
@@ -506,17 +351,6 @@
   let lastDataAt = 0;
   let terminated = false;
   let connState = 'reconnecting';
-  let currentStatus = 'READY';
-  const langCycle = ['auto', 'zh-TW', 'en'];
-  const langLabels = { auto: 'Auto', 'zh-TW': '中文', en: 'EN' };
-  let langIdx = 0;
-
-  function setConnection(state, label) {
-    connState = state;
-    const isRec = currentStatus === 'LISTENING' || currentStatus === 'RECORDING' || currentStatus === 'TRANSCRIBING';
-    statusDot.className = 'status-dot ' + (state === 'live' && isRec ? 'recording' : state);
-    statusTitle.textContent = state === 'live' && isRec ? '監聽中' : label;
-  }
 
   function showBanner(kind, message) {
     if (!message) {
@@ -528,47 +362,24 @@
     alertBanner.textContent = message;
   }
 
-  async function sendControl(action, value) {
-    if (terminated || !token) return;
-    try {
-      const res = await fetch('/api/control?token=' + encodeURIComponent(token), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, value: value || '' }),
-        credentials: 'omit'
-      });
-      if (res.status === 401) {
-        terminateSession('expired', '連線已過期', '連結 Token 已失效，請重新掃描最新的 QR Code。');
-      }
-    } catch (_) {}
+  function updateHeaderDot(state, status, liveCaption) {
+    connState = state;
+    if (state !== 'live') {
+      statusDot.className = 'status-dot ' + state;
+      statusTitle.textContent = state === 'stopped' ? '已停止' : state === 'expired' ? '連線已過期' : '重連中…';
+      return;
+    }
+    if (liveCaption || status === 'TRANSCRIBING' || status === 'THINKING') {
+      statusDot.className = 'status-dot active';
+      statusTitle.textContent = status === 'THINKING' ? '生成中…' : '即時辨識中';
+    } else if (status === 'LISTENING' || status === 'RECORDING') {
+      statusDot.className = 'status-dot listening';
+      statusTitle.textContent = '自動監聽中';
+    } else {
+      statusDot.className = 'status-dot live';
+      statusTitle.textContent = '已連線';
+    }
   }
-
-  btnListen.addEventListener('click', () => sendControl('toggle-listen'));
-  btnAnswerNow.addEventListener('click', () => sendControl('answer-now'));
-  btnNext.addEventListener('click', () => sendControl('next-question'));
-  btnSample.addEventListener('click', () => sendControl('run-sample'));
-  srcSystem.addEventListener('click', () => {
-    srcSystem.classList.add('active'); srcMic.classList.remove('active');
-    sendControl('set-audio-source', 'system');
-  });
-  srcMic.addEventListener('click', () => {
-    srcMic.classList.add('active'); srcSystem.classList.remove('active');
-    sendControl('set-audio-source', 'mic');
-  });
-  modeScript.addEventListener('click', () => {
-    modeScript.classList.add('active'); modeCaption.classList.remove('active');
-    sendControl('set-mode', 'practice');
-  });
-  modeCaption.addEventListener('click', () => {
-    modeCaption.classList.add('active'); modeScript.classList.remove('active');
-    sendControl('set-mode', 'caption-only');
-  });
-  btnLang.addEventListener('click', () => {
-    langIdx = (langIdx + 1) % langCycle.length;
-    const nextLang = langCycle[langIdx];
-    btnLang.textContent = langLabels[nextLang];
-    sendControl('set-reply-lang', nextLang);
-  });
 
   function renderState(payload) {
     if (!payload || typeof payload !== 'object') return;
@@ -577,31 +388,22 @@
 
     const mode = payload.mode === 'practice' ? 'practice' : 'caption-only';
     const isScriptMode = mode === 'practice';
-    modeScript.classList.toggle('active', isScriptMode);
-    modeCaption.classList.toggle('active', !isScriptMode);
-
-    const src = payload.audio_source === 'mic' ? 'mic' : 'system';
-    srcSystem.classList.toggle('active', src === 'system');
-    srcMic.classList.toggle('active', src === 'mic');
-    deviceTag.textContent = payload.audio_device_label || (src === 'system' ? 'BlackHole 2ch' : '麥克風');
-
     const status = payload.status || 'READY';
-    currentStatus = status;
-    const isRec = status === 'LISTENING' || status === 'RECORDING' || status === 'TRANSCRIBING';
-    btnListen.textContent = isRec ? '停止監聽' : '開始自動監聽';
-    btnListen.classList.toggle('recording', isRec);
-    if (connState === 'live') setConnection('live', '已連線');
+    const liveCaption = Boolean(payload.live_caption_active);
+
+    deviceTag.textContent = payload.audio_device_label || (payload.audio_source === 'mic' ? '麥克風' : 'BlackHole 2ch');
+    if (connState === 'live') updateHeaderDot('live', status, liveCaption);
 
     const statusTextMap = {
-      READY: '就緒',
-      LISTENING: '監聽中',
+      READY: '待命',
+      LISTENING: '自動監聽中',
       RECORDING: '收音中',
       TRANSCRIBING: '辨識中…',
       THINKING: '生成中…',
       DONE: '完成',
       ERROR: '錯誤'
     };
-    if (payload.live_caption_active) {
+    if (liveCaption) {
       activityMeta.innerHTML = '<span class="live-chip">即時字幕中</span>';
     } else {
       activityMeta.textContent = (statusTextMap[status] || status) + (payload.is_sample ? ' · 範例' : '');
@@ -616,46 +418,12 @@
     scriptMeta.textContent = metaStr;
     latencyMeta.textContent = metaStr;
 
-    // Script card visibility
-    if (isScriptMode) {
-      scriptCard.classList.remove('hidden');
-      const scriptText = typeof payload.spoken_script === 'string' ? payload.spoken_script.trim() : '';
-      if (scriptText) {
-        spokenScriptEl.className = 'script-body';
-        spokenScriptEl.textContent = scriptText;
-      } else {
-        spokenScriptEl.className = 'script-body placeholder';
-        spokenScriptEl.textContent = isRec
-          ? '正在監聽中，對方講完停頓約 1.8 秒後會給 1 句簡短開口…'
-          : '按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。';
-      }
-      const kws = Array.isArray(payload.keywords) ? payload.keywords.filter(Boolean).slice(0, 5) : [];
-      kwList.innerHTML = '';
-      if (kws.length > 0) {
-        kws.forEach(function (kw) {
-          const span = document.createElement('span');
-          span.className = 'kw-chip';
-          span.textContent = kw;
-          kwList.appendChild(span);
-        });
-        kwSection.classList.remove('hidden');
-      } else {
-        kwSection.classList.add('hidden');
-      }
-      transLabel.textContent = '重點摘要 / 翻譯';
-      translationZhEl.classList.remove('hero-size');
-    } else {
-      scriptCard.classList.add('hidden');
-      kwSection.classList.add('hidden');
-      transLabel.textContent = '繁體中文翻譯';
-    }
-
     if (payload.question_en) {
       questionEnEl.className = 'heard-text';
       questionEnEl.textContent = payload.question_en;
     } else {
       questionEnEl.className = 'heard-text placeholder-sm';
-      questionEnEl.textContent = '等待語音輸入…';
+      questionEnEl.textContent = '自動待命中，對方一說話就會即時顯示在這裡…';
     }
 
     if (payload.translation_zh_tw) {
@@ -670,7 +438,37 @@
       transDivider.classList.remove('hidden');
       translationBlock.classList.remove('hidden');
       translationZhEl.className = 'trans-text placeholder-sm';
-      translationZhEl.textContent = '等待回應…';
+      translationZhEl.textContent = '等待語音輸入…';
+    }
+
+    if (isScriptMode) {
+      scriptCard.classList.remove('hidden');
+      const scriptText = typeof payload.spoken_script === 'string' ? payload.spoken_script.trim() : '';
+      if (scriptText) {
+        spokenScriptEl.className = 'script-body';
+        spokenScriptEl.textContent = scriptText;
+      } else {
+        spokenScriptEl.className = 'script-body placeholder';
+        spokenScriptEl.textContent = '對方講完停頓約 1 秒後，這裡會自動跳出簡短開口句與關鍵字。';
+      }
+      const kws = Array.isArray(payload.keywords) ? payload.keywords.filter(Boolean).slice(0, 5) : [];
+      kwList.innerHTML = '';
+      if (kws.length > 0) {
+        kws.forEach(function (kw) {
+          const span = document.createElement('span');
+          span.className = 'kw-chip';
+          span.textContent = kw;
+          kwList.appendChild(span);
+        });
+        kwSection.classList.remove('hidden');
+      } else {
+        kwSection.classList.add('hidden');
+      }
+      transLabel.textContent = '翻譯 / 重點';
+    } else {
+      scriptCard.classList.add('hidden');
+      kwSection.classList.add('hidden');
+      transLabel.textContent = '繁體中文翻譯';
     }
 
     updateStaleIndicator();
@@ -696,7 +494,7 @@
     }
     const sec = Math.max(0, Math.floor((now - lastDataAt) / 1000));
     if (sec >= 60) {
-      staleText.className = 'stale-text warn';
+      staleText.className = 'stale-text';
       staleText.textContent = Math.floor(sec / 60) + 'm 前';
     } else {
       staleText.className = 'stale-text';
@@ -704,11 +502,11 @@
     }
   }
 
-  function terminateSession(state, label, message) {
+  function terminateSession(state, message) {
     terminated = true;
     if (es) { try { es.close(); } catch (_) {} es = null; }
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-    setConnection(state, label);
+    updateHeaderDot(state, '', false);
     staleText.className = 'stale-text warn';
     staleText.textContent = '已斷線';
     showBanner('error', message);
@@ -722,19 +520,19 @@
         credentials: 'omit'
       });
       if (res.status === 401 || res.status === 403) {
-        terminateSession('expired', '連線已過期', '連結 Token 已失效，請重新掃描最新的 QR Code。');
+        terminateSession('expired', '連結 Token 已失效，請重新掃描最新的 QR Code。');
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data && data.latest) renderState(data.latest);
       if (connState !== 'live') {
-        setConnection('live', '已連線');
+        updateHeaderDot('live', data?.latest?.status || 'LISTENING', Boolean(data?.latest?.live_caption_active));
         showBanner('', '');
       }
     } catch (_) {
       if (!terminated) {
-        setConnection('reconnecting', '重連中');
+        updateHeaderDot('reconnecting', '', false);
         showBanner('info', '暫時連不到 Mac，正在自動重連…');
       }
     }
@@ -753,7 +551,7 @@
   function connectSSE() {
     if (terminated) return;
     if (!token) {
-      terminateSession('expired', '未授權', '缺少 Session Token，請直接掃描 QR Code 開啟。');
+      terminateSession('expired', '缺少 Session Token，請直接掃描 QR Code 開啟。');
       return;
     }
 
@@ -767,7 +565,7 @@
     es.onopen = function () {
       if (terminated) return;
       lastHeartbeatAt = Date.now();
-      setConnection('live', '已連線');
+      updateHeaderDot('live', 'LISTENING', false);
       showBanner('', '');
       stopPollingFallback();
     };
@@ -782,14 +580,14 @@
       updateStaleIndicator();
     });
     es.addEventListener('session-stopped', function () {
-      terminateSession('stopped', '已停止', 'Mac 端伴侶服務已停止。');
+      terminateSession('stopped', 'Mac 端服務已停止。');
     });
     es.addEventListener('session-expired', function () {
-      terminateSession('expired', '連線已過期', 'Session Token 已更新，請掃描新的 QR Code。');
+      terminateSession('expired', 'Session Token 已更新，請掃描新的 QR Code。');
     });
     es.onerror = function () {
       if (terminated) return;
-      setConnection('reconnecting', '重連中');
+      updateHeaderDot('reconnecting', '', false);
       startPollingFallback();
     };
   }

@@ -10,6 +10,22 @@ const vm = require('node:vm');
 const protocol = require('../lib/copilot-protocol');
 const { createCompanionServer, isTailscaleIPv4 } = require('../lib/companion-server');
 const { parseEnvContent } = require('../lib/env-loader');
+const { loadLocalProfile, MAX_PROFILE_CHARS } = require('../lib/profile-loader');
+
+test('ProfileLoader: loads local profile.md with word count and safe cap', () => {
+  const os = require('os');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'copilot-prof-'));
+  try {
+    assert.equal(loadLocalProfile(tmpDir).exists, false);
+    fs.writeFileSync(path.join(tmpDir, 'profile.md'), 'NCTU Industrial Engineering ML project', 'utf8');
+    const info = loadLocalProfile(tmpDir);
+    assert.equal(info.exists, true);
+    assert.equal(info.words, 5);
+    assert.ok(MAX_PROFILE_CHARS >= 20000);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 
 test('CompanionServer: classifies Tailscale 100.64.0.0/10 CGNAT addresses accurately', () => {
   assert.equal(isTailscaleIPv4('100.76.44.49'), true);

@@ -714,33 +714,64 @@ if (!document.getElementById('providerPriority')?.children.length) {
 
 loadAudioDevices();
 
-// Load local gitignored .env API keys (desktop only, never overwrites saved non-empty UI keys)
-(async function hydrateLocalEnvKeys() {
-  if (!window.electron || typeof window.electron.getLocalEnvKeys !== 'function') return;
+let localProfileText = '';
+
+async function refreshLocalProfile() {
+  if (!window.electron || typeof window.electron.getLocalProfile !== 'function') return;
   try {
-    const envKeys = await window.electron.getLocalEnvKeys();
-    if (!envKeys || typeof envKeys !== 'object') return;
-    let changed = false;
-    ALL_PROVIDERS.forEach(p => {
-      const kName = cfgKey(p);
-      if (!config[kName] && typeof envKeys[kName] === 'string' && envKeys[kName].trim()) {
-        config[kName] = envKeys[kName].trim();
-        const el = document.getElementById(kName);
-        if (el) el.value = config[kName];
-        updateKeyStatus(p, config[kName]);
-        if (p === 'groq') {
-          const ag = document.getElementById('keyGroqAudio');
-          if (ag) ag.value = config[kName];
-          const ksAg = document.getElementById('ks-groq-audio');
-          if (ksAg) ksAg.className = 'key-status active';
+    const info = await window.electron.getLocalProfile();
+    if (info && info.exists && info.text) {
+      localProfileText = info.text;
+    } else {
+      localProfileText = '';
+    }
+  } catch (_) {}
+}
+
+// Load local gitignored .env API keys, profile.md, and optional --autolisten startup
+(async function hydrateLocalEnvAndBoot() {
+  if (!window.electron) return;
+  try {
+    if (typeof window.electron.getLocalEnvKeys === 'function') {
+      const envKeys = await window.electron.getLocalEnvKeys();
+      if (envKeys && typeof envKeys === 'object') {
+        let changed = false;
+        ALL_PROVIDERS.forEach(p => {
+          const kName = cfgKey(p);
+          if (!config[kName] && typeof envKeys[kName] === 'string' && envKeys[kName].trim()) {
+            config[kName] = envKeys[kName].trim();
+            const el = document.getElementById(kName);
+            if (el) el.value = config[kName];
+            updateKeyStatus(p, config[kName]);
+            if (p === 'groq') {
+              const ag = document.getElementById('keyGroqAudio');
+              if (ag) ag.value = config[kName];
+              const ksAg = document.getElementById('ks-groq-audio');
+              if (ksAg) ksAg.className = 'key-status active';
+            }
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveConfig();
+          renderPriorityList();
+          updateProviderIndicator();
         }
-        changed = true;
       }
-    });
-    if (changed) {
-      saveConfig();
-      renderPriorityList();
-      updateProviderIndicator();
+    }
+    await refreshLocalProfile();
+    if (typeof window.electron.getLaunchFlags === 'function') {
+      const flags = await window.electron.getLaunchFlags();
+      if (flags && flags.autoListen) {
+        config.copilotMode = 'practice';
+        config.answerMode = 'auto';
+        config.audioSource = 'system';
+        saveConfig();
+        applyCopilotModeUI();
+        applyAnswerModeUI();
+        // Wait briefly for audio device enumeration then start hands-free listening
+        setTimeout(() => { if (!isListening) startListening(); }, 600);
+      }
     }
   } catch (_) {}
 })();
@@ -1066,7 +1097,7 @@ function buildSystemPrompt() {
     mode: config.copilotMode,
     replyLang: config.replyLang,
     position: config.position,
-    academicProfile: config.resume,
+    academicProfile: localProfileText || config.resume,
     customPrompt: config.customPrompt
   });
 }
@@ -1133,6 +1164,7 @@ async function runAIExchange(opts = {}) {
 
   const ctrl = new AbortController();
   activeReplyAbort = ctrl;
+  await refreshLocalProfile();
   const activeMode = CopilotProtocol.normalizeMode(config.copilotMode);
   const rawQuestionEn = String(opts.questionEn || opts.content || '').trim();
   const userMsg = opts.userMsg || { role: 'user', content: opts.content || '' };

@@ -15,12 +15,14 @@ const path = require("path");
 const fs = require("fs");
 const { createCompanionServer } = require("./lib/companion-server");
 const { loadLocalEnvKeys } = require("./lib/env-loader");
+const { loadLocalProfile } = require("./lib/profile-loader");
 
 // Honest app identity (non-stealth language-support and interview practice copilot).
 const APP_NAME = "Personal Interview Copilot";
 app.setName(APP_NAME);
 
 const TRAY_ONLY_MODE = process.argv.includes("--tray") || process.env.COPILOT_TRAY_ONLY === "1";
+const AUTO_LISTEN_MODE = process.argv.includes("--autolisten") || process.env.COPILOT_AUTO_LISTEN === "1";
 let tray = null;
 
 const companionServer = createCompanionServer({
@@ -250,8 +252,13 @@ app.whenReady().then(() => {
   // Renderer -> main: resize/reshape the window (compact session square / full panel)
   ipcMain.on("set-window-mode", (_e, mode) => setWindowMode(mode));
 
-  // Narrow IPC bridge for local gitignored .env API keys (desktop renderer only, never mobile)
+  // Narrow IPC bridge for local gitignored .env API keys & profile.md (desktop renderer only, never mobile)
   ipcMain.handle("get-local-env-keys", () => loadLocalEnvKeys(__dirname));
+  ipcMain.handle("get-local-profile", () => loadLocalProfile(__dirname));
+  ipcMain.handle("get-launch-flags", () => ({
+    trayOnly: TRAY_ONLY_MODE,
+    autoListen: AUTO_LISTEN_MODE,
+  }));
 
   // Narrow IPC bridge for read-only mobile companion server
   ipcMain.handle("companion-get-status", () => companionServer.getStatus());

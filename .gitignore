@@ -16,6 +16,7 @@ yarn-error.log*
 .env.*
 !.env.example
 .companion-runtime.json
+profile.md
 
 # OS / editor
 .DS_Store
