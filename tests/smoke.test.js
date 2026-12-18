@@ -138,6 +138,20 @@ test('CopilotProtocol: extractGeminiText ignores thought blocks and buildGeminiR
   assert.deepEqual(reqBody.generationConfig.thinkingConfig, { thinkingBudget: 0 });
 });
 
+test('CopilotProtocol: mergeTranscriptSegments deduplicates English/CJK boundaries and filters silence noise', () => {
+  assert.equal(
+    protocol.mergeTranscriptSegments('Hi, thanks for joining today. Could you tell', 'tell me about your academic background?'),
+    'Hi, thanks for joining today. Could you tell me about your academic background?'
+  );
+  assert.equal(
+    protocol.mergeTranscriptSegments('你大學念工業工程，為什麼後來會想', '後來會想往 AI 發展？'),
+    '你大學念工業工程，為什麼後來會想往 AI 發展？'
+  );
+  assert.equal(protocol.mergeTranscriptSegments('Already heard', '[silence]'), 'Already heard');
+  assert.equal(protocol.mergeTranscriptSegments('Already heard', '...'), 'Already heard');
+  assert.equal(protocol.cleanTranscriptNoise('  (inaudible)  '), '');
+});
+
 test('CopilotProtocol: sanitizeFeedPayload strips secrets, CV, and talking points in caption-only mode', () => {
   const dirty = {
     mode: 'caption-only',
@@ -309,7 +323,15 @@ test('CompanionServer: authenticated /api/control forwards allowlisted actions a
 
     const ok = await postJson(`${base}/api/control?token=${encodeURIComponent(st.token)}`, { action: 'set-mode', value: 'practice' });
     assert.equal(ok.status, 200);
-    assert.deepEqual(received, [{ action: 'set-mode', value: 'practice' }]);
+    const ansNow = await postJson(`${base}/api/control?token=${encodeURIComponent(st.token)}`, { action: 'answer-now' });
+    assert.equal(ansNow.status, 200);
+    const nextQ = await postJson(`${base}/api/control?token=${encodeURIComponent(st.token)}`, { action: 'next-question' });
+    assert.equal(nextQ.status, 200);
+    assert.deepEqual(received, [
+      { action: 'set-mode', value: 'practice' },
+      { action: 'answer-now', value: '' },
+      { action: 'next-question', value: '' }
+    ]);
   } finally {
     await srv.stop();
   }
