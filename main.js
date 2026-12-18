@@ -183,14 +183,8 @@ function reg(accel, fn) {
   }
 }
 
-app.whenReady().then(async () => {
+app.whenReady().then(() => {
   app.setAppUserModelId("com.personal.interview-copilot");
-
-  // macOS: proactively request the OS-level microphone permission (TCC) so voice
-  // works in a packaged build, not just the in-app permission grant below.
-  if (process.platform === "darwin") {
-    try { await systemPreferences.askForMediaAccess("microphone"); } catch (e) {}
-  }
 
   // Grant microphone permission for audio capture
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
@@ -202,6 +196,16 @@ app.whenReady().then(async () => {
   });
 
   createWindow();
+
+  // macOS: request microphone access without blocking window/companion startup
+  if (process.platform === "darwin") {
+    try {
+      const micStatus = systemPreferences.getMediaAccessStatus("microphone");
+      if (micStatus === "not-determined") {
+        systemPreferences.askForMediaAccess("microphone").catch(() => {});
+      }
+    } catch (e) {}
+  }
 
   // Renderer -> main: resize/reshape the window (compact session square / full panel)
   ipcMain.on("set-window-mode", (_e, mode) => setWindowMode(mode));
