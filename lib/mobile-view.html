@@ -108,10 +108,10 @@
   /* MAIN CONTENT */
   .content {
     flex: 1;
-    padding: 20px 18px 24px;
+    padding: 16px 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
 
   .banner {
@@ -134,16 +134,16 @@
     color: #92400e;
   }
 
-  /* HERO SCRIPT CARD */
+  /* OPENER SCRIPT CARD */
   .hero-card {
     background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 22px;
-    padding: 22px 20px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 18px 18px;
     box-shadow: var(--shadow-card);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
   .card-eyebrow {
     display: flex;
@@ -163,28 +163,28 @@
     font-variant-numeric: tabular-nums;
   }
   .script-body {
-    font-size: clamp(21px, 5.6vw, 26px);
-    font-weight: 500;
+    font-size: clamp(22px, 6vw, 27px);
+    font-weight: 600;
     color: var(--ink);
-    line-height: 1.65;
-    letter-spacing: -0.012em;
+    line-height: 1.5;
+    letter-spacing: -0.015em;
     word-break: break-word;
     white-space: pre-wrap;
   }
   .script-body.placeholder {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 400;
     color: var(--muted);
   }
 
-  /* SECONDARY CONTEXT CARD */
+  /* TOP CARD: HEARD + TRANSLATION */
   .context-card {
     background: var(--surface);
-    border-radius: 18px;
+    border-radius: 20px;
     padding: 16px 18px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 11px;
   }
   .context-block {
     display: flex;
@@ -196,23 +196,24 @@
     background: var(--border);
   }
   .heard-text {
-    font-size: 15px;
-    font-weight: 400;
-    color: var(--ink-secondary);
-    line-height: 1.55;
+    font-size: clamp(18px, 4.8vw, 21px);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.48;
     word-break: break-word;
   }
   .trans-text {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 500;
-    color: var(--ink);
-    line-height: 1.55;
+    color: var(--ink-secondary);
+    line-height: 1.5;
     word-break: break-word;
   }
   .trans-text.hero-size {
-    font-size: clamp(20px, 5.4vw, 25px);
+    font-size: clamp(20px, 5.4vw, 24px);
     font-weight: 500;
-    line-height: 1.6;
+    color: var(--ink);
+    line-height: 1.55;
   }
   .placeholder-sm {
     color: var(--muted);
@@ -349,16 +350,7 @@
   <main class="content">
     <div id="alertBanner" class="banner" role="alert"></div>
 
-    <!-- HERO: READ-ALOUD SPOKEN SCRIPT (only shown in Script mode) -->
-    <section id="scriptCard" class="hero-card" aria-label="Read-Aloud Spoken Script">
-      <div class="card-eyebrow">
-        <span>照唸逐字稿</span>
-        <span id="scriptMeta" class="meta">READY</span>
-      </div>
-      <div id="spokenScript" class="script-body placeholder">按下下方「開始監聽」後，對方（Google Meet 或 ChatGPT 語音）講完停頓，逐字稿會直接顯示在這裡。</div>
-    </section>
-
-    <!-- SECONDARY: HEARD + TRANSLATION / SUMMARY -->
+    <!-- TOP: HEARD UTTERANCE + TRANSLATION / SUMMARY -->
     <section class="context-card" aria-label="Transcript and Translation">
       <div class="context-block">
         <div class="card-eyebrow">
@@ -372,11 +364,20 @@
 
       <div id="translationBlock" class="context-block">
         <div class="card-eyebrow">
-          <span id="transLabel">重點摘要 / 翻譯</span>
+          <span id="transLabel">翻譯 / 重點</span>
           <span id="latencyMeta" class="meta"></span>
         </div>
         <div id="translationZh" class="trans-text placeholder-sm">等待回應…</div>
       </div>
+    </section>
+
+    <!-- SECOND: SHORT ~10-WORD SPOKEN OPENER (shown in Script mode) -->
+    <section id="scriptCard" class="hero-card" aria-label="Short Spoken Opener">
+      <div class="card-eyebrow">
+        <span>開口起手式（約 10 字）</span>
+        <span id="scriptMeta" class="meta">READY</span>
+      </div>
+      <div id="spokenScript" class="script-body placeholder">按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。</div>
     </section>
   </main>
 
@@ -553,8 +554,8 @@
       } else {
         spokenScriptEl.className = 'script-body placeholder';
         spokenScriptEl.textContent = isRec
-          ? '正在監聽中，對方講完停頓約 1.8 秒後會自動生成逐字稿…'
-          : '按下下方「開始自動監聽」，或點「試跑」立刻預覽逐字稿。';
+          ? '正在監聽中，對方講完停頓約 1.8 秒後會給 1 句簡短開口…'
+          : '按下方「開始自動監聽」或「試跑」，這裡會給 1 句簡短開口讓你順著講。';
       }
       transLabel.textContent = '重點摘要 / 翻譯';
       translationZhEl.classList.remove('hero-size');
