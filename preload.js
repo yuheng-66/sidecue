@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("electron", {
   onFocusInput:         (cb) => ipcRenderer.on("focus-input",      ()       => cb()),
   onScrollChat:         (cb) => ipcRenderer.on("scroll-chat",      (_, dir) => cb(dir)),
   setWindowMode:        (mode) => ipcRenderer.send("set-window-mode", mode),
+  getLocalEnvKeys:      () => ipcRenderer.invoke("get-local-env-keys"),
   companionGetStatus:   () => ipcRenderer.invoke("companion-get-status"),
   companionStart:       (opts) => ipcRenderer.invoke("companion-start", opts),
   companionStop:        () => ipcRenderer.invoke("companion-stop"),

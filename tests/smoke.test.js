@@ -9,6 +9,21 @@ const vm = require('node:vm');
 
 const protocol = require('../lib/copilot-protocol');
 const { createCompanionServer } = require('../lib/companion-server');
+const { parseEnvContent } = require('../lib/env-loader');
+
+test('EnvLoader: parses allowed API keys from .env format and ignores unknown/comment lines', () => {
+  const parsed = parseEnvContent([
+    '# comment line',
+    'GEMINI_API_KEY="test-gemini-placeholder"',
+    'GROQ_API_KEY=test-groq-placeholder',
+    'UNRELATED_SECRET=should-ignore',
+    'OPENAI_API_KEY='
+  ].join('\n'));
+  assert.deepEqual(parsed, {
+    keyGemini: 'test-gemini-placeholder',
+    keyGroq: 'test-groq-placeholder'
+  });
+});
 
 function httpRequest(url, opts = {}) {
   return new Promise((resolve, reject) => {

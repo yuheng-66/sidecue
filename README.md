@@ -23,8 +23,8 @@ Read-only Mobile Companion view (verified via live local SSE server in browser v
 ## Key Additions & Personal Contributions (v0.1)
 
 1. **Cloud Gemini API First (Text + Audio Transcription)**
-   - Placed Google Gemini at the top of AI Providers with `gemini-2.5-flash` (default), `gemini-2.5-flash-lite`, `gemini-flash-latest`, and `gemini-2.0-flash`.
-   - Switched Gemini auth to the `x-goog-api-key` HTTP header (instead of URL query params), added thought-part filtering for Gemini 2.5 responses, low-latency `thinkingBudget: 0` with automatic fallback, and a 1-click **Test Gemini API** check.
+   - Placed Google Gemini at the top of AI Providers with `gemini-3.5-flash-lite` (default, live-verified 0.86–1.17s latency), `gemini-flash-lite-latest`, `gemini-flash-latest`, and `gemini-3.5-flash`.
+   - Switched Gemini auth to the `x-goog-api-key` HTTP header (instead of URL query params), added thought-part filtering, local gitignored `.env` auto-loading (`lib/env-loader.js`), and a 1-click **Test Gemini API** check.
    - Respects provider priority for voice transcription so a Gemini-only setup works end-to-end without requiring a separate Groq or OpenAI key.
 2. **Caption-Only Default & Practice Mode Switch**
    - Top-bar toggle between **Caption Only** (default) and **Practice Hints** (opt-in for mock/authorized sessions).
@@ -115,9 +115,9 @@ npm test
 |---|---|---|
 | Upstream clone, MIT license & commit preserved | **PASS** | Cloned `pyk-boo/ai-interview-helper` at `3dc8972557494160062e67468087dd98fde39ead`; `LICENSE` preserved; no upstream push. |
 | Desktop Electron launches cleanly | **PASS** | `npm ci` + `env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron .` stayed alive 3.5s with zero stdout/stderr errors on macOS arm64 (Electron `v28.3.3`). |
-| Automated unit & security tests (`npm test`) | **PASS** | 7/7 tests pass: `caption-only` strips suggestions & excludes profile; `practice` grounds profile & caps at 3 points; JSON/fence/fallback parsing; Gemini 2.5 thought-part filtering; inline JS syntax valid; companion server localhost bind, `401` unauthorized block, `405` read-only check, no permissive CORS, secret/CV stripping, live SSE delivery, token rotation (`session-expired`), and clean stop. |
-| Mobile Companion live UI & SSE sync | **PASS (Simulated Browser)** | Verified in local headless/built-in browser (`1247x809`) receiving live SSE updates from `caption-only` → `practice` using clearly marked `[SAMPLE]` fixture data. Physical iPhone/iPad Safari on Wi-Fi: **NOT TESTED** in this environment. |
-| Live Gemini API translation & talking points (<5s latency) | **NOT TESTED (No Key Provided)** | No Gemini API key was supplied in this environment. Request formatting (`x-goog-api-key`, `gemini-2.5-flash`, `thinkingConfig: { thinkingBudget: 0 }`) and response parsing are unit-tested; live call & real latency require entering your own Gemini key. |
+| Automated unit & security tests (`npm test`) | **PASS (8/8)** | 8/8 tests pass: local `.env` parser, `caption-only` strips suggestions & excludes profile; `practice` grounds profile & caps at 3 points; JSON/fence/fallback parsing; Gemini thought-part filtering; inline JS syntax valid; companion server localhost bind, `401` unauthorized block, `405` read-only check, no permissive CORS, secret/CV stripping, live SSE delivery, token rotation (`session-expired`), and clean stop. |
+| Mobile Companion live UI & SSE sync | **PASS (Simulated Browser)** | Verified in local browser (`1247x809`) receiving live SSE updates from `caption-only` → `practice` using clearly marked `[SAMPLE]` fixture data. Physical iPhone/iPad Safari on Wi-Fi: **NOT TESTED** in this environment. |
+| Live Gemini API translation & talking points (<5s latency) | **PASS (`gemini-3.5-flash-lite`)** | Live-verified via Google AI Studio key (`gen-lang-client-0774884046`, Free tier) in local gitignored `.env`: `caption-only` **1,169ms (1.17s)** (`talking_points_en: []`, accurate zh-TW); `practice` **860ms (0.86s)** (accurate zh-TW + 3 grounded English points referencing NCTU IE coursework with zero fabricated claims). Note: `gemini-2.5-flash` returned HTTP 404 for new users and was replaced as default. |
 | Live audio capture & transcription (Mic / BlackHole) | **NOT TESTED** | No live audio hardware recording or Gemini audio upload was run (no API key / no loopback driver installed). Existing MediaRecorder + Gemini/Groq/OpenAI transcription paths preserved and syntax-verified. |
 
 ---

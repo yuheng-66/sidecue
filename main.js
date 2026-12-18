@@ -10,6 +10,7 @@ const {
 } = require("electron");
 const path = require("path");
 const { createCompanionServer } = require("./lib/companion-server");
+const { loadLocalEnvKeys } = require("./lib/env-loader");
 
 // Honest app identity (non-stealth language-support and interview practice copilot).
 const APP_NAME = "Personal Interview Copilot";
@@ -183,6 +184,9 @@ app.whenReady().then(async () => {
 
   // Renderer -> main: resize/reshape the window (compact session square / full panel)
   ipcMain.on("set-window-mode", (_e, mode) => setWindowMode(mode));
+
+  // Narrow IPC bridge for local gitignored .env API keys (desktop renderer only, never mobile)
+  ipcMain.handle("get-local-env-keys", () => loadLocalEnvKeys(__dirname));
 
   // Narrow IPC bridge for read-only mobile companion server
   ipcMain.handle("companion-get-status", () => companionServer.getStatus());

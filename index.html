@@ -233,12 +233,12 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
       <!-- Gemini — PRIMARY cloud model -->
       <div class="api-row">
         <span class="api-label"><span class="provider-dot dot-gemini"></span>Gemini ⭐</span>
-        <div class="key-wrap"><input type="password" id="keyGemini" placeholder="AIza..." oninput="updateKeyStatus('gemini',this.value)"/><span class="key-status inactive" id="ks-gemini"></span></div>
+        <div class="key-wrap"><input type="password" id="keyGemini" placeholder="AQ... or AIza..." oninput="updateKeyStatus('gemini',this.value)"/><span class="key-status inactive" id="ks-gemini"></span></div>
         <select id="modelGemini">
-          <option value="gemini-2.5-flash" selected>2.5 Flash ⚡</option>
-          <option value="gemini-2.5-flash-lite">2.5 Flash-Lite</option>
+          <option value="gemini-3.5-flash-lite" selected>3.5 Flash Lite ⚡</option>
+          <option value="gemini-flash-lite-latest">Flash-Lite Latest</option>
           <option value="gemini-flash-latest">Flash Latest</option>
-          <option value="gemini-2.0-flash">2.0 Flash</option>
+          <option value="gemini-3.5-flash">3.5 Flash</option>
         </select>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
@@ -517,7 +517,7 @@ let config = {
   keyGroq:'', keyAnthropic:'', keyGemini:'', keyOpenAI:'', keyDeepseek:'', keyZai:'',
   modelGroq:'openai/gpt-oss-20b',
   modelAnthropic:'claude-sonnet-5-5',
-  modelGemini:'gemini-2.5-flash',
+  modelGemini:'gemini-3.5-flash-lite',
   modelOpenAI:'gpt-4o-mini',
   modelDeepseek:'deepseek-chat',
   modelZai:'glm-4.5-flash',
@@ -627,6 +627,10 @@ try {
   config.copilotMode = CopilotProtocol.normalizeMode(config.copilotMode);
   if (saved.position === undefined) config.position = CopilotProtocol.DEFAULT_POSITION;
   if (saved.resume === undefined)   config.resume   = CopilotProtocol.DEFAULT_ACADEMIC_PROFILE;
+  // Migrate deprecated/removed Gemini 2.5 Flash default to live 3.5 Flash Lite
+  if (config.modelGemini === 'gemini-2.5-flash' || config.modelGemini === 'gemini-2.0-flash') {
+    config.modelGemini = 'gemini-3.5-flash-lite';
+  }
   // Drop outdated Anthropic model ids that no longer exist (would 400).
   if (['claude-sonnet-4-6', 'claude-opus-4-6'].includes(config.modelAnthropic)) {
     config.modelAnthropic = 'claude-sonnet-5-5';
@@ -676,6 +680,37 @@ if (!document.getElementById('providerPriority')?.children.length) {
 }
 
 loadAudioDevices();
+
+// Load local gitignored .env API keys (desktop only, never overwrites saved non-empty UI keys)
+(async function hydrateLocalEnvKeys() {
+  if (!window.electron || typeof window.electron.getLocalEnvKeys !== 'function') return;
+  try {
+    const envKeys = await window.electron.getLocalEnvKeys();
+    if (!envKeys || typeof envKeys !== 'object') return;
+    let changed = false;
+    ALL_PROVIDERS.forEach(p => {
+      const kName = cfgKey(p);
+      if (!config[kName] && typeof envKeys[kName] === 'string' && envKeys[kName].trim()) {
+        config[kName] = envKeys[kName].trim();
+        const el = document.getElementById(kName);
+        if (el) el.value = config[kName];
+        updateKeyStatus(p, config[kName]);
+        if (p === 'groq') {
+          const ag = document.getElementById('keyGroqAudio');
+          if (ag) ag.value = config[kName];
+          const ksAg = document.getElementById('ks-groq-audio');
+          if (ksAg) ksAg.className = 'key-status active';
+        }
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveConfig();
+      renderPriorityList();
+      updateProviderIndicator();
+    }
+  } catch (_) {}
+})();
 
 // ══════════════════════════════════════════════
 //  HELPERS
@@ -1384,7 +1419,7 @@ async function transcribeWithGemini(audioBlob) {
   if (!key) throw new Error('Gemini key not set');
   const b64 = await blobToBase64(audioBlob);
   if (!b64) throw new Error('Gemini: empty audio');
-  const model = config.modelGemini || 'gemini-2.5-flash';
+  const model = config.modelGemini || 'gemini-3.5-flash-lite';
   const langHint = config.whisperLang ? ` The spoken language is "${config.whisperLang}".` : '';
   const body = CopilotProtocol.buildGeminiRequestBody({
     model,
@@ -2002,7 +2037,7 @@ async function testGemini() {
     if (out) { out.textContent = '✗ Enter a Gemini API key first'; out.style.color = 'var(--red)'; }
     return;
   }
-  const model = config.modelGemini || 'gemini-2.5-flash';
+  const model = config.modelGemini || 'gemini-3.5-flash-lite';
   if (out) { out.textContent = `⏳ Testing ${model}...`; out.style.color = 'var(--muted2)'; }
   const t0 = performance.now();
   try {
