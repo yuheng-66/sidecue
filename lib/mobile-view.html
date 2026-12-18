@@ -4,290 +4,401 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#ffffff" />
 <link rel="icon" href="data:," />
-<title>Interview Copilot · Mobile View</title>
+<title>Interview Copilot</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #07090d;
-    --card: #111622;
-    --card-border: #273248;
-    --text: #f5f8ff;
-    --text-soft: #b8c4db;
-    --muted: #8492ad;
-    --accent: #38bdf8;
-    --green: #34d399;
-    --amber: #fbbf24;
-    --red: #f87171;
+    --bg: #ffffff;
+    --surface: #f5f5f7;
+    --surface-hover: #ececef;
+    --border: rgba(0, 0, 0, 0.07);
+    --border-strong: rgba(0, 0, 0, 0.12);
+    --ink: #1d1d1f;
+    --ink-secondary: #424245;
+    --muted: #86868b;
+    --accent: #0071e3;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #e11d48;
+    --shadow-card: 0 2px 16px rgba(0, 0, 0, 0.045);
+    --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
   html, body {
     min-height: 100%;
     background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     line-height: 1.5;
   }
   body {
-    padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)) 14px;
-    max-width: 720px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    min-height: 100dvh;
+    max-width: 680px;
+    margin: 0 auto;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: calc(156px + env(safe-area-inset-bottom));
   }
-  .status-bar {
+
+  /* MINIMAL TOP HEADER */
+  .top-bar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 12px 14px;
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 14px;
+    padding: 8px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
   }
-  .status-left {
+  .status-group {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    min-width: 0;
   }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-  }
-  .dot {
+  .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: currentColor;
+    background: var(--amber);
+    flex-shrink: 0;
+    transition: background 0.25s;
   }
-  .pill.live { color: var(--green); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12); }
-  .pill.reconnecting { color: var(--amber); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.12); }
-  .pill.stopped, .pill.expired { color: var(--red); border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.14); }
-  .pill.mode-caption { color: var(--accent); border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); }
-  .pill.mode-practice { color: #c084fc; border-color: rgba(192, 132, 252, 0.45); background: rgba(192, 132, 252, 0.12); }
-  .stale-badge {
-    font-size: 13px;
+  .status-dot.live { background: var(--green); }
+  .status-dot.recording {
+    background: var(--red);
+    box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .status-dot.stopped, .status-dot.expired { background: var(--red); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.28); }
+    50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+  }
+  .status-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .device-tag {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px;
+  }
+  .stale-text {
+    font-size: 12px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
-  .stale-badge.warn {
-    color: var(--amber);
-    font-weight: 600;
+  .stale-text.warn { color: var(--amber); font-weight: 600; }
+
+  /* MAIN CONTENT */
+  .content {
+    flex: 1;
+    padding: 20px 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
+
   .banner {
     display: none;
-    padding: 14px 16px;
+    padding: 12px 15px;
     border-radius: 14px;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     line-height: 1.45;
   }
   .banner.show { display: block; }
   .banner.error {
-    background: rgba(248, 113, 113, 0.14);
-    border: 1px solid rgba(248, 113, 113, 0.55);
-    color: #fecaca;
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    color: #be123c;
   }
   .banner.info {
-    background: rgba(251, 191, 36, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.45);
-    color: #fde68a;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
   }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .card.primary {
-    border-color: rgba(56, 189, 248, 0.45);
-    background: #10192b;
-  }
-  .card.script {
-    border-color: rgba(52, 211, 153, 0.55);
-    background: #0d1d1a;
-  }
-  .text-script {
-    font-size: clamp(22px, 5.8vw, 28px);
-    font-weight: 600;
-    color: #ffffff;
-    word-break: break-word;
-    line-height: 1.6;
-    white-space: pre-wrap;
-  }
-  .card.hints {
-    border-color: rgba(192, 132, 252, 0.45);
-    background: #171326;
-  }
-  .card-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .card-label .meta {
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    font-variant-numeric: tabular-nums;
-  }
-  .text-en {
-    font-size: clamp(19px, 5vw, 24px);
-    font-weight: 500;
-    color: var(--text);
-    word-break: break-word;
-  }
-  .text-zh {
-    font-size: clamp(22px, 5.8vw, 28px);
-    font-weight: 600;
-    color: #ffffff;
-    word-break: break-word;
-    line-height: 1.55;
-  }
-  .placeholder {
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 18px;
-  }
-  .points-list {
-    list-style: none;
+
+  /* HERO SCRIPT CARD */
+  .hero-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow-card);
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  .points-list li {
-    font-size: clamp(18px, 4.8vw, 22px);
-    color: #f3e8ff;
-    padding-left: 22px;
-    position: relative;
-    line-height: 1.48;
+  .card-eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-eyebrow .meta {
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .script-body {
+    font-size: clamp(21px, 5.6vw, 26px);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.65;
+    letter-spacing: -0.012em;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .script-body.placeholder {
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* SECONDARY CONTEXT CARD */
+  .context-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .context-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .context-divider {
+    height: 1px;
+    background: var(--border);
+  }
+  .heard-text {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--ink-secondary);
+    line-height: 1.55;
     word-break: break-word;
   }
-  .points-list li::before {
-    content: "•";
-    color: #c084fc;
-    font-weight: 900;
-    position: absolute;
-    left: 4px;
-    top: 0;
+  .trans-text {
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.55;
+    word-break: break-word;
   }
+  .trans-text.hero-size {
+    font-size: clamp(20px, 5.4vw, 25px);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  .placeholder-sm {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 15px;
+  }
+
   .hidden { display: none !important; }
-  .ctrl-bar {
+
+  /* STICKY GLASS BOTTOM DOCK */
+  .dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+  .dock-inner {
+    max-width: 680px;
+    margin: 0 auto;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dock-top-row {
+    display: flex;
     gap: 8px;
     align-items: center;
   }
-  .ctrl-btn {
-    appearance: none;
-    border: 1px solid var(--card-border);
-    background: var(--card);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 10px 13px;
-    border-radius: 12px;
-    cursor: pointer;
+  .btn-listen {
     flex: 1;
-    min-width: 96px;
-    text-align: center;
+    appearance: none;
+    border: none;
+    border-radius: 14px;
+    height: 46px;
+    padding: 0 18px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.2s, opacity 0.15s;
     -webkit-tap-highlight-color: transparent;
   }
-  .ctrl-btn:active { opacity: 0.78; transform: scale(0.98); }
-  .ctrl-btn.primary {
-    background: rgba(52, 211, 153, 0.16);
-    border-color: rgba(52, 211, 153, 0.55);
-    color: #6ee7b7;
-    flex: 1.5;
+  .btn-listen:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-listen.recording {
+    background: var(--red);
   }
-  .ctrl-btn.recording {
-    background: rgba(248, 113, 113, 0.2);
-    border-color: rgba(248, 113, 113, 0.65);
-    color: #fecaca;
-    flex: 1.5;
+  .btn-sample {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 14px;
+    height: 46px;
+    padding: 0 15px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
   }
-  .ctrl-btn.active {
-    background: rgba(56, 189, 248, 0.16);
-    border-color: rgba(56, 189, 248, 0.55);
-    color: #bae6fd;
+  .btn-sample:active { background: var(--surface); transform: scale(0.98); }
+
+  .dock-pills {
+    display: grid;
+    grid-template-columns: 1.25fr 1.1fr 0.72fr;
+    gap: 8px;
+    align-items: center;
   }
-  .footer-note {
-    font-size: 12px;
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface);
+    padding: 3px;
+    border-radius: 11px;
+    gap: 2px;
+  }
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
     color: var(--muted);
-    text-align: center;
-    padding: 4px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
   }
+  .seg-btn.active {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: var(--shadow-pill);
+  }
+  .lang-btn {
+    appearance: none;
+    border: none;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    height: 36px;
+    border-radius: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lang-btn:active { background: var(--surface-hover); }
 </style>
 </head>
 <body>
-  <header class="status-bar" aria-live="polite">
-    <div class="status-left">
-      <span id="connPill" class="pill reconnecting"><span class="dot"></span><span id="connText">CONNECTING</span></span>
-      <span id="modePill" class="pill mode-caption">CAPTION ONLY</span>
+  <header class="top-bar" aria-live="polite">
+    <div class="status-group">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="statusTitle" class="status-title">Connecting…</span>
+      <span id="deviceTag" class="device-tag">BlackHole 2ch</span>
     </div>
-    <span id="staleText" class="stale-badge">Waiting for desktop…</span>
+    <span id="staleText" class="stale-text">Ready</span>
   </header>
 
-  <div id="alertBanner" class="banner" role="alert"></div>
+  <main class="content">
+    <div id="alertBanner" class="banner" role="alert"></div>
 
-  <div class="ctrl-bar" aria-label="Remote Controls">
-    <button id="btnListen" class="ctrl-btn primary" type="button">🎙 開始自動監聽</button>
-    <button id="btnMode" class="ctrl-btn" type="button">切：逐字稿模式</button>
-    <button id="btnLang" class="ctrl-btn" type="button" style="flex:0.7;min-width:68px">Auto</button>
-    <button id="btnSample" class="ctrl-btn" type="button" style="flex:0.8;min-width:74px">Sample</button>
+    <!-- HERO: READ-ALOUD SPOKEN SCRIPT (only shown in Script mode) -->
+    <section id="scriptCard" class="hero-card" aria-label="Read-Aloud Spoken Script">
+      <div class="card-eyebrow">
+        <span>照唸逐字稿</span>
+        <span id="scriptMeta" class="meta">READY</span>
+      </div>
+      <div id="spokenScript" class="script-body placeholder">按下下方「開始監聽」後，對方（Google Meet 或 ChatGPT 語音）講完停頓，逐字稿會直接顯示在這裡。</div>
+    </section>
+
+    <!-- SECONDARY: HEARD + TRANSLATION / SUMMARY -->
+    <section class="context-card" aria-label="Transcript and Translation">
+      <div class="context-block">
+        <div class="card-eyebrow">
+          <span>對方說的話</span>
+          <span id="activityMeta" class="meta">READY</span>
+        </div>
+        <div id="questionEn" class="heard-text placeholder-sm">等待語音輸入…</div>
+      </div>
+
+      <div id="transDivider" class="context-divider"></div>
+
+      <div id="translationBlock" class="context-block">
+        <div class="card-eyebrow">
+          <span id="transLabel">重點摘要 / 翻譯</span>
+          <span id="latencyMeta" class="meta"></span>
+        </div>
+        <div id="translationZh" class="trans-text placeholder-sm">等待回應…</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="dock-wrap">
+    <div class="dock-inner">
+      <div class="dock-top-row">
+        <button id="btnListen" class="btn-listen" type="button">開始自動監聽</button>
+        <button id="btnSample" class="btn-sample" type="button">試跑</button>
+      </div>
+      <div class="dock-pills">
+        <div class="seg" role="group" aria-label="Audio Source">
+          <button id="srcSystem" class="seg-btn active" type="button">系統音訊</button>
+          <button id="srcMic" class="seg-btn" type="button">麥克風</button>
+        </div>
+        <div class="seg" role="group" aria-label="Copilot Mode">
+          <button id="modeScript" class="seg-btn active" type="button">逐字稿</button>
+          <button id="modeCaption" class="seg-btn" type="button">僅翻譯</button>
+        </div>
+        <button id="btnLang" class="lang-btn" type="button">Auto</button>
+      </div>
+    </div>
   </div>
-
-  <section id="scriptCard" class="card script hidden" aria-label="Read-Aloud Spoken Script">
-    <div class="card-label">
-      <span style="color:#6ee7b7">可直接照唸逐字稿 · SPOKEN SCRIPT</span>
-      <span id="scriptMeta" class="meta"></span>
-    </div>
-    <div id="spokenScript" class="text-script"></div>
-  </section>
-
-  <section class="card" aria-label="Latest Transcript">
-    <div class="card-label">
-      <span>Heard Utterance · 對方說的話</span>
-      <span id="activityMeta" class="meta">READY</span>
-    </div>
-    <div id="questionEn" class="text-en placeholder">Waiting for the next utterance from desktop…</div>
-  </section>
-
-  <section id="translationCard" class="card primary" aria-label="Traditional Chinese Translation">
-    <div class="card-label">
-      <span>繁體中文翻譯 / 摘要</span>
-      <span id="latencyMeta" class="meta"></span>
-    </div>
-    <div id="translationZh" class="text-zh placeholder">等待桌機端傳送即時內容…</div>
-  </section>
-
-  <section id="hintsCard" class="card hints hidden" aria-label="English Talking Points">
-    <div class="card-label">
-      <span>English Talking Points (Practice Mode)</span>
-      <span class="meta">Max 3</span>
-    </div>
-    <ul id="talkingPoints" class="points-list"></ul>
-  </section>
-
-  <p id="modeFooter" class="footer-note">Read-only mobile companion · Caption &amp; translation only</p>
 
 <script>
 (function () {
@@ -296,26 +407,31 @@
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token') || '';
 
-  const connPill = document.getElementById('connPill');
-  const connText = document.getElementById('connText');
-  const modePill = document.getElementById('modePill');
+  const statusDot = document.getElementById('statusDot');
+  const statusTitle = document.getElementById('statusTitle');
+  const deviceTag = document.getElementById('deviceTag');
   const staleText = document.getElementById('staleText');
   const alertBanner = document.getElementById('alertBanner');
-  const activityMeta = document.getElementById('activityMeta');
-  const latencyMeta = document.getElementById('latencyMeta');
-  const questionEnEl = document.getElementById('questionEn');
-  const translationCardEl = document.getElementById('translationCard');
-  const translationZhEl = document.getElementById('translationZh');
-  const scriptCardEl = document.getElementById('scriptCard');
+
+  const scriptCard = document.getElementById('scriptCard');
+  const scriptMeta = document.getElementById('scriptMeta');
   const spokenScriptEl = document.getElementById('spokenScript');
-  const scriptMetaEl = document.getElementById('scriptMeta');
-  const hintsCardEl = document.getElementById('hintsCard');
-  const talkingPointsEl = document.getElementById('talkingPoints');
-  const modeFooterEl = document.getElementById('modeFooter');
+
+  const activityMeta = document.getElementById('activityMeta');
+  const questionEnEl = document.getElementById('questionEn');
+  const transDivider = document.getElementById('transDivider');
+  const translationBlock = document.getElementById('translationBlock');
+  const transLabel = document.getElementById('transLabel');
+  const latencyMeta = document.getElementById('latencyMeta');
+  const translationZhEl = document.getElementById('translationZh');
+
   const btnListen = document.getElementById('btnListen');
-  const btnMode = document.getElementById('btnMode');
-  const btnLang = document.getElementById('btnLang');
   const btnSample = document.getElementById('btnSample');
+  const srcSystem = document.getElementById('srcSystem');
+  const srcMic = document.getElementById('srcMic');
+  const modeScript = document.getElementById('modeScript');
+  const modeCaption = document.getElementById('modeCaption');
+  const btnLang = document.getElementById('btnLang');
 
   let es = null;
   let pollTimer = null;
@@ -323,48 +439,16 @@
   let lastDataAt = 0;
   let terminated = false;
   let connState = 'reconnecting';
-  let currentMode = 'caption-only';
   let currentStatus = 'READY';
   const langCycle = ['auto', 'zh-TW', 'en'];
   const langLabels = { auto: 'Auto', 'zh-TW': '中文', en: 'EN' };
   let langIdx = 0;
 
-  async function sendControl(action, value) {
-    if (terminated || !token) return;
-    try {
-      const res = await fetch('/api/control?token=' + encodeURIComponent(token), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, value: value || '' }),
-        credentials: 'omit'
-      });
-      if (res.status === 401) {
-        terminateSession('expired', 'SESSION EXPIRED', 'Session token expired. Scan the latest QR code.');
-      }
-    } catch (_) {}
-  }
-
-  btnListen.addEventListener('click', function () {
-    sendControl('toggle-listen');
-  });
-  btnMode.addEventListener('click', function () {
-    const next = currentMode === 'practice' ? 'caption-only' : 'practice';
-    sendControl('set-mode', next);
-  });
-  btnLang.addEventListener('click', function () {
-    langIdx = (langIdx + 1) % langCycle.length;
-    const nextLang = langCycle[langIdx];
-    btnLang.textContent = langLabels[nextLang];
-    sendControl('set-reply-lang', nextLang);
-  });
-  btnSample.addEventListener('click', function () {
-    sendControl('run-sample');
-  });
-
   function setConnection(state, label) {
     connState = state;
-    connPill.className = 'pill ' + state;
-    connText.textContent = label;
+    const isRec = currentStatus === 'LISTENING' || currentStatus === 'RECORDING' || currentStatus === 'TRANSCRIBING';
+    statusDot.className = 'status-dot ' + (state === 'live' && isRec ? 'recording' : state);
+    statusTitle.textContent = state === 'live' && isRec ? '監聽中' : label;
   }
 
   function showBanner(kind, message) {
@@ -377,82 +461,129 @@
     alertBanner.textContent = message;
   }
 
+  async function sendControl(action, value) {
+    if (terminated || !token) return;
+    try {
+      const res = await fetch('/api/control?token=' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, value: value || '' }),
+        credentials: 'omit'
+      });
+      if (res.status === 401) {
+        terminateSession('expired', '連線已過期', '連結 Token 已失效，請重新掃描最新的 QR Code。');
+      }
+    } catch (_) {}
+  }
+
+  btnListen.addEventListener('click', () => sendControl('toggle-listen'));
+  btnSample.addEventListener('click', () => sendControl('run-sample'));
+  srcSystem.addEventListener('click', () => {
+    srcSystem.classList.add('active'); srcMic.classList.remove('active');
+    sendControl('set-audio-source', 'system');
+  });
+  srcMic.addEventListener('click', () => {
+    srcMic.classList.add('active'); srcSystem.classList.remove('active');
+    sendControl('set-audio-source', 'mic');
+  });
+  modeScript.addEventListener('click', () => {
+    modeScript.classList.add('active'); modeCaption.classList.remove('active');
+    sendControl('set-mode', 'practice');
+  });
+  modeCaption.addEventListener('click', () => {
+    modeCaption.classList.add('active'); modeScript.classList.remove('active');
+    sendControl('set-mode', 'caption-only');
+  });
+  btnLang.addEventListener('click', () => {
+    langIdx = (langIdx + 1) % langCycle.length;
+    const nextLang = langCycle[langIdx];
+    btnLang.textContent = langLabels[nextLang];
+    sendControl('set-reply-lang', nextLang);
+  });
+
   function renderState(payload) {
     if (!payload || typeof payload !== 'object') return;
     lastHeartbeatAt = Date.now();
     if (payload.timestamp) lastDataAt = payload.timestamp;
 
     const mode = payload.mode === 'practice' ? 'practice' : 'caption-only';
-    currentMode = mode;
-    modePill.className = 'pill ' + (mode === 'practice' ? 'mode-practice' : 'mode-caption');
-    modePill.textContent = mode === 'practice' ? 'SPOKEN SCRIPT' : 'CAPTION ONLY';
-    btnMode.textContent = mode === 'practice' ? '目前：逐字稿' : '切：逐字稿模式';
-    btnMode.className = 'ctrl-btn' + (mode === 'practice' ? ' active' : '');
-    modeFooterEl.textContent = mode === 'practice'
-      ? 'Tailscale Mobile Companion · Spoken Script Mode (Grounded in your profile)'
-      : 'Tailscale Mobile Companion · Caption & translation only (script hidden)';
+    const isScriptMode = mode === 'practice';
+    modeScript.classList.toggle('active', isScriptMode);
+    modeCaption.classList.toggle('active', !isScriptMode);
+
+    const src = payload.audio_source === 'mic' ? 'mic' : 'system';
+    srcSystem.classList.toggle('active', src === 'system');
+    srcMic.classList.toggle('active', src === 'mic');
+    deviceTag.textContent = payload.audio_device_label || (src === 'system' ? 'BlackHole 2ch' : '麥克風');
 
     const status = payload.status || 'READY';
     currentStatus = status;
     const isRec = status === 'LISTENING' || status === 'RECORDING' || status === 'TRANSCRIBING';
-    btnListen.textContent = isRec ? '⏹ 停止自動監聽' : '🎙 開始自動監聽';
-    btnListen.className = 'ctrl-btn ' + (isRec ? 'recording' : 'primary');
-    const sampleTag = payload.is_sample ? ' · SAMPLE' : '';
-    activityMeta.textContent = status + sampleTag;
+    btnListen.textContent = isRec ? '停止監聽' : '開始自動監聽';
+    btnListen.classList.toggle('recording', isRec);
+    if (connState === 'live') setConnection('live', '已連線');
+
+    const statusTextMap = {
+      READY: '就緒',
+      LISTENING: '監聽中',
+      RECORDING: '收音中',
+      TRANSCRIBING: '辨識中…',
+      THINKING: '生成中…',
+      DONE: '完成',
+      ERROR: '錯誤'
+    };
+    activityMeta.textContent = (statusTextMap[status] || status) + (payload.is_sample ? ' · 範例' : '');
 
     const metaParts = [];
-    if (payload.model) metaParts.push(payload.model);
-    else if (payload.provider) metaParts.push(payload.provider.toUpperCase());
-    if (typeof payload.latency_ms === 'number') metaParts.push((payload.latency_ms / 1000).toFixed(1) + 's');
-    const metaStr = metaParts.join(' · ');
+    if (payload.model) metaParts.push(payload.model.replace(/^gemini-/, ''));
+    if (typeof payload.latency_ms === 'number' && payload.latency_ms > 0) {
+      metaParts.push((payload.latency_ms / 1000).toFixed(1) + 's');
+    }
+    const metaStr = metaParts.join(' · ') || (statusTextMap[status] || status);
+    scriptMeta.textContent = metaStr;
     latencyMeta.textContent = metaStr;
-    scriptMetaEl.textContent = metaStr;
 
-    if (payload.question_en) {
-      questionEnEl.className = 'text-en';
-      questionEnEl.textContent = payload.question_en;
+    // Script card visibility
+    if (isScriptMode) {
+      scriptCard.classList.remove('hidden');
+      const scriptText = typeof payload.spoken_script === 'string' ? payload.spoken_script.trim() : '';
+      if (scriptText) {
+        spokenScriptEl.className = 'script-body';
+        spokenScriptEl.textContent = scriptText;
+      } else {
+        spokenScriptEl.className = 'script-body placeholder';
+        spokenScriptEl.textContent = isRec
+          ? '正在監聽中，對方講完停頓約 1.8 秒後會自動生成逐字稿…'
+          : '按下下方「開始自動監聽」，或點「試跑」立刻預覽逐字稿。';
+      }
+      transLabel.textContent = '重點摘要 / 翻譯';
+      translationZhEl.classList.remove('hero-size');
     } else {
-      questionEnEl.className = 'text-en placeholder';
-      questionEnEl.textContent = 'Waiting for the next utterance from desktop…';
+      scriptCard.classList.add('hidden');
+      transLabel.textContent = '繁體中文翻譯';
     }
 
-    const scriptText = mode === 'practice' && typeof payload.spoken_script === 'string'
-      ? payload.spoken_script.trim()
-      : '';
-    if (scriptText) {
-      spokenScriptEl.textContent = scriptText;
-      scriptCardEl.classList.remove('hidden');
+    if (payload.question_en) {
+      questionEnEl.className = 'heard-text';
+      questionEnEl.textContent = payload.question_en;
     } else {
-      spokenScriptEl.textContent = '';
-      scriptCardEl.classList.add('hidden');
+      questionEnEl.className = 'heard-text placeholder-sm';
+      questionEnEl.textContent = '等待語音輸入…';
     }
 
     if (payload.translation_zh_tw) {
-      translationCardEl.classList.remove('hidden');
-      translationZhEl.className = 'text-zh';
+      transDivider.classList.remove('hidden');
+      translationBlock.classList.remove('hidden');
+      translationZhEl.className = 'trans-text' + (isScriptMode ? '' : ' hero-size');
       translationZhEl.textContent = payload.translation_zh_tw;
-    } else if (scriptText) {
-      translationCardEl.classList.add('hidden');
+    } else if (isScriptMode && payload.spoken_script) {
+      transDivider.classList.add('hidden');
+      translationBlock.classList.add('hidden');
     } else {
-      translationCardEl.classList.remove('hidden');
-      translationZhEl.className = 'text-zh placeholder';
-      translationZhEl.textContent = '等待桌機端傳送即時內容…';
-    }
-
-    const points = mode === 'practice' && Array.isArray(payload.talking_points_en)
-      ? payload.talking_points_en.filter(Boolean).slice(0, 3)
-      : [];
-
-    talkingPointsEl.innerHTML = '';
-    if (mode === 'practice' && points.length > 0) {
-      points.forEach(function (pt) {
-        const li = document.createElement('li');
-        li.textContent = pt;
-        talkingPointsEl.appendChild(li);
-      });
-      hintsCardEl.classList.remove('hidden');
-    } else {
-      hintsCardEl.classList.add('hidden');
+      transDivider.classList.remove('hidden');
+      translationBlock.classList.remove('hidden');
+      translationZhEl.className = 'trans-text placeholder-sm';
+      translationZhEl.textContent = '等待回應…';
     }
 
     updateStaleIndicator();
@@ -462,27 +593,27 @@
     if (terminated) return;
     const now = Date.now();
     if (connState !== 'live') {
-      staleText.className = 'stale-badge warn';
-      staleText.textContent = lastDataAt ? 'Stale · Reconnecting…' : 'Connecting…';
+      staleText.className = 'stale-text warn';
+      staleText.textContent = '重連中…';
       return;
     }
     if (lastHeartbeatAt && now - lastHeartbeatAt > 35000) {
-      staleText.className = 'stale-badge warn';
-      staleText.textContent = 'Stale · No heartbeat';
+      staleText.className = 'stale-text warn';
+      staleText.textContent = '連線延遲';
       return;
     }
     if (!lastDataAt) {
-      staleText.className = 'stale-badge';
-      staleText.textContent = 'Live · Ready';
+      staleText.className = 'stale-text';
+      staleText.textContent = '即時同步';
       return;
     }
     const sec = Math.max(0, Math.floor((now - lastDataAt) / 1000));
-    if (sec >= 45) {
-      staleText.className = 'stale-badge warn';
-      staleText.textContent = 'Updated ' + sec + 's ago · Stale';
+    if (sec >= 60) {
+      staleText.className = 'stale-text warn';
+      staleText.textContent = Math.floor(sec / 60) + 'm 前';
     } else {
-      staleText.className = 'stale-badge';
-      staleText.textContent = sec < 3 ? 'Updated just now' : 'Updated ' + sec + 's ago';
+      staleText.className = 'stale-text';
+      staleText.textContent = sec < 3 ? '剛剛更新' : sec + 's 前';
     }
   }
 
@@ -491,8 +622,8 @@
     if (es) { try { es.close(); } catch (_) {} es = null; }
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
     setConnection(state, label);
-    staleText.className = 'stale-badge warn';
-    staleText.textContent = 'Data frozen / stale';
+    staleText.className = 'stale-text warn';
+    staleText.textContent = '已斷線';
     showBanner('error', message);
   }
 
@@ -504,20 +635,20 @@
         credentials: 'omit'
       });
       if (res.status === 401 || res.status === 403) {
-        terminateSession('expired', 'SESSION EXPIRED', 'Session token expired or revoked. Open the latest link from the desktop app.');
+        terminateSession('expired', '連線已過期', '連結 Token 已失效，請重新掃描最新的 QR Code。');
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (data && data.latest) renderState(data.latest);
       if (connState !== 'live') {
-        setConnection('live', 'LIVE (POLL)');
+        setConnection('live', '已連線');
         showBanner('', '');
       }
     } catch (_) {
       if (!terminated) {
-        setConnection('reconnecting', 'RECONNECTING');
-        showBanner('info', 'Desktop unreachable — waiting to reconnect. Displayed text may be stale.');
+        setConnection('reconnecting', '重連中');
+        showBanner('info', '暫時連不到 Mac，正在自動重連…');
       }
     }
   }
@@ -535,51 +666,43 @@
   function connectSSE() {
     if (terminated) return;
     if (!token) {
-      terminateSession('expired', 'UNAUTHORIZED', 'Missing session token. Open the link directly from the desktop app.');
+      terminateSession('expired', '未授權', '缺少 Session Token，請直接掃描 QR Code 開啟。');
       return;
     }
 
-    // Fetch initial snapshot right away for fast first paint and 401 detection
     pollOnce();
-
     if (typeof EventSource === 'undefined') {
       startPollingFallback();
       return;
     }
 
     es = new EventSource('/events?token=' + encodeURIComponent(token));
-
     es.onopen = function () {
       if (terminated) return;
       lastHeartbeatAt = Date.now();
-      setConnection('live', 'LIVE');
+      setConnection('live', '已連線');
       showBanner('', '');
       stopPollingFallback();
     };
-
     es.addEventListener('state', function (ev) {
       try {
         const data = JSON.parse(ev.data);
         if (data && data.latest) renderState(data.latest);
       } catch (_) {}
     });
-
     es.addEventListener('ping', function () {
       lastHeartbeatAt = Date.now();
       updateStaleIndicator();
     });
-
     es.addEventListener('session-stopped', function () {
-      terminateSession('stopped', 'STOPPED', 'Companion server stopped on desktop.');
+      terminateSession('stopped', '已停止', 'Mac 端伴侶服務已停止。');
     });
-
     es.addEventListener('session-expired', function () {
-      terminateSession('expired', 'SESSION EXPIRED', 'Session token was rotated on desktop. Open the new link to reconnect.');
+      terminateSession('expired', '連線已過期', 'Session Token 已更新，請掃描新的 QR Code。');
     });
-
     es.onerror = function () {
       if (terminated) return;
-      setConnection('reconnecting', 'RECONNECTING');
+      setConnection('reconnecting', '重連中');
       startPollingFallback();
     };
   }

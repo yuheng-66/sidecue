@@ -545,6 +545,7 @@ let config = {
   resume: CopilotProtocol.DEFAULT_ACADEMIC_PROFILE,
   customPrompt:'',
   audioDeviceId:'',
+  audioSource: 'system', // 'system' (BlackHole loopback) | 'mic'
   diarize: false,
   interviewerDeviceId:'',
   myMicDeviceId:'',
@@ -628,7 +629,9 @@ let lastFeedState = {
   latency_ms: null,
   provider: '',
   model: '',
-  is_sample: false
+  is_sample: false,
+  audio_source: 'system',
+  audio_device_label: 'BlackHole 2ch'
 };
 let sampleIdx = 0;
 
@@ -1537,6 +1540,24 @@ async function toggleListen() {
   else stopListening();
 }
 
+async function resolveAudioInput(source) {
+  const want = source === 'mic' ? 'mic' : 'system';
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const inputs = devs.filter(d => d.kind === 'audioinput');
+    const isLoopback = d => /blackhole|loopback|vb-cable|stereo mix/i.test(d.label || '');
+    if (want === 'system') {
+      const bh = inputs.find(isLoopback);
+      if (bh) return { deviceId: bh.deviceId, label: bh.label || 'BlackHole 2ch', actualSource: 'system' };
+    }
+    const mic = inputs.find(d => !isLoopback(d) && /macbook|built-in|earpods|airpods|microphone|麥克風/i.test(d.label || ''))
+      || inputs.find(d => !isLoopback(d))
+      || inputs[0];
+    if (mic) return { deviceId: mic.deviceId, label: mic.label || 'Microphone', actualSource: isLoopback(mic) ? 'system' : 'mic' };
+  } catch (_) {}
+  return { deviceId: config.audioDeviceId || '', label: want === 'system' ? 'BlackHole 2ch' : 'Microphone', actualSource: want };
+}
+
 async function startListening() {
   if (isListening || listenStarting) return;   // guard double Ctrl+Shift+L before isListening flips
   listenStarting = true;
@@ -1552,14 +1573,27 @@ async function startListening() {
   if (manualRecording) stopManualRecording();
 
   try {
-    // In diarization mode the transcribed channel is the INTERVIEWER (system/loopback);
-    // otherwise it's the single selected device.
-    const deviceId = config.diarize
-      ? (config.interviewerDeviceId || document.getElementById('interviewerDevice')?.value || config.audioDeviceId)
-      : (document.getElementById('audioDeviceLive')?.value || config.audioDeviceId);
+    let deviceId = '';
+    let activeLabel = '';
+    let activeSource = config.audioSource === 'mic' ? 'mic' : 'system';
+
+    if (config.diarize) {
+      deviceId = config.interviewerDeviceId || document.getElementById('interviewerDevice')?.value || config.audioDeviceId;
+      activeLabel = 'Interviewer Channel';
+    } else {
+      const resolved = await resolveAudioInput(activeSource);
+      deviceId = resolved.deviceId || document.getElementById('audioDeviceLive')?.value || config.audioDeviceId;
+      activeLabel = resolved.label;
+      activeSource = resolved.actualSource;
+      if (deviceId) {
+        config.audioDeviceId = deviceId;
+        const sel = document.getElementById('audioDeviceLive');
+        if (sel) sel.value = deviceId;
+      }
+    }
 
     // Don't force sampleRate — let browser/OS decide, Whisper handles any rate
-    // echoCancellation: true helps with mic, false for VB-Cable (meeting audio)
+    // echoCancellation: false preserves clean BlackHole / meeting audio
     const audioConstraints = deviceId
       ? { deviceId: { exact: deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       : { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -1579,7 +1613,12 @@ async function startListening() {
     setStatus('LISTENING', 'listening');
     updateListenStatus(true);
     showListenBar();
-    publishCompanionState({ status: 'LISTENING', mode: config.copilotMode });
+    publishCompanionState({
+      status: 'LISTENING',
+      mode: config.copilotMode,
+      audio_source: activeSource,
+      audio_device_label: activeLabel
+    });
     startRecordingChunk();
 
     // Diarization: also monitor my own mic so we know when I'm speaking vs the interviewer.
@@ -2143,6 +2182,19 @@ if (window.electron) {
         const sel = document.getElementById('replyLang');
         if (sel) sel.value = config.replyLang;
         saveConfig();
+      } else if (cmd.action === 'set-audio-source') {
+        config.audioSource = cmd.value === 'mic' ? 'mic' : 'system';
+        saveConfig();
+        resolveAudioInput(config.audioSource).then(resolved => {
+          publishCompanionState({
+            audio_source: resolved.actualSource,
+            audio_device_label: resolved.label
+          });
+          if (isListening) {
+            stopListening();
+            startListening();
+          }
+        });
       } else if (cmd.action === 'run-sample') {
         const q = CopilotProtocol.SAMPLE_QUESTIONS[sampleIdx % CopilotProtocol.SAMPLE_QUESTIONS.length];
         sampleIdx += 1;

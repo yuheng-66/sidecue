@@ -198,10 +198,14 @@ test('CompanionServer: localhost bind, auth/401, no permissive CORS, read-only 4
     // Authorized HTML view + security headers
     const htmlRes = await httpRequest(`${base}/?token=${encodeURIComponent(st.token)}`);
     assert.equal(htmlRes.status, 200);
-    assert.match(htmlRes.body, /Interview Copilot · Mobile View/);
+    assert.match(htmlRes.body, /Interview Copilot/);
     assert.equal(htmlRes.headers['x-content-type-options'], 'nosniff');
     assert.equal(htmlRes.headers['x-frame-options'], 'DENY');
     assert.equal(htmlRes.headers['access-control-allow-origin'], undefined);
+
+    // /favicon.ico returns 204 without triggering spurious 401 in mobile Safari/Chrome
+    const favRes = await httpRequest(`${base}/favicon.ico`);
+    assert.equal(favRes.status, 204);
 
     // Live SSE streaming + sanitization check
     const receivedEvents = [];

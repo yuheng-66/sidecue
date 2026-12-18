@@ -105,8 +105,8 @@ function setupMenuBarTray() {
   if (tray) return;
   try {
     tray = new Tray(nativeImage.createEmpty());
-    tray.setTitle("🎙 Copilot");
-    tray.setToolTip("Personal Interview Copilot (Background Service)");
+    tray.setTitle("🎙");
+    tray.setToolTip("Personal Interview Copilot");
     const rebuildMenu = () => Menu.buildFromTemplate([
       { label: "Personal Interview Copilot · Running", enabled: false },
       { type: "separator" },
