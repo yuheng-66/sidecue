@@ -169,6 +169,8 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 /* COPILOT MODE BAR & STRUCTURED OUTPUT */
 .copilot-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
 .copilot-toggle{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:2px}
+.copilot-lang-sel{width:76px;flex-shrink:0;font-size:10px;padding:4px 18px 4px 7px;border-radius:7px}
+.copilot-script{font-size:13.5px;font-weight:500;color:#ecfdf5;background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.3);border-radius:7px;padding:8px 10px;line-height:1.65;white-space:pre-wrap}
 .copilot-mode-btn{background:transparent;border:1px solid transparent;border-radius:5px;color:var(--muted2);font-family:var(--mono);font-size:10px;font-weight:600;padding:5px 6px;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
 .copilot-mode-btn:hover{color:var(--text)}
 .copilot-mode-btn.active-caption{background:rgba(0,212,255,0.12);border-color:rgba(0,212,255,0.45);color:var(--accent)}
@@ -220,9 +222,14 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
 <!-- COPILOT MODE BAR -->
 <div class="copilot-bar">
   <div class="copilot-toggle" id="copilotModeSwitch" role="group" aria-label="Copilot Mode">
-    <button class="copilot-mode-btn active-caption" data-cmode="caption-only" title="Default for real meetings: English caption + zh-TW translation only, no answer suggestions">Caption Only</button>
-    <button class="copilot-mode-btn" data-cmode="practice" title="For mock or explicitly authorized interviews: adds 2-3 English talking points grounded in your profile">Practice Hints</button>
+    <button class="copilot-mode-btn active-caption" data-cmode="caption-only" title="Default: Transcript & translation only, no script">Caption Only</button>
+    <button class="copilot-mode-btn" data-cmode="practice" title="Direct first-person spoken script grounded in your profile (no bullet hints)">Spoken Script</button>
   </div>
+  <select id="replyLang" class="copilot-lang-sel" title="Spoken script language">
+    <option value="auto" selected>Auto</option>
+    <option value="zh-TW">中文</option>
+    <option value="en">EN</option>
+  </select>
 </div>
 
 <!-- ══ CHAT PANE ══ -->
@@ -235,10 +242,11 @@ kbd{background:rgba(255,255,255,0.08);border:1px solid var(--border2);border-rad
         <span class="api-label"><span class="provider-dot dot-gemini"></span>Gemini ⭐</span>
         <div class="key-wrap"><input type="password" id="keyGemini" placeholder="AQ... or AIza..." oninput="updateKeyStatus('gemini',this.value)"/><span class="key-status inactive" id="ks-gemini"></span></div>
         <select id="modelGemini">
-          <option value="gemini-3.5-flash-lite" selected>3.5 Flash Lite ⚡</option>
+          <option value="gemini-3.1-flash-lite" selected>3.1 Flash Lite ⚡ (Stable)</option>
+          <option value="gemini-3.5-flash-lite">3.5 Flash Lite ⚡</option>
           <option value="gemini-flash-lite-latest">Flash-Lite Latest</option>
-          <option value="gemini-flash-latest">Flash Latest</option>
-          <option value="gemini-3.5-flash">3.5 Flash</option>
+          <option value="gemini-3.8-flash">3.8 Flash</option>
+          <option value="gemini-4-neon">4 Neon (Paid) 🧠</option>
         </select>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
@@ -525,13 +533,14 @@ let config = {
   keyGroq:'', keyAnthropic:'', keyGemini:'', keyOpenAI:'', keyDeepseek:'', keyZai:'',
   modelGroq:'openai/gpt-oss-20b',
   modelAnthropic:'claude-sonnet-5-5',
-  modelGemini:'gemini-3.5-flash-lite',
+  modelGemini:'gemini-3.1-flash-lite',
   modelOpenAI:'gpt-4o-mini',
   modelDeepseek:'deepseek-chat',
   modelZai:'glm-4.5-flash',
   primaryProvider:'gemini',
   providerOrder:['gemini'],
-  copilotMode: CopilotProtocol.DEFAULT_MODE, // 'caption-only' (default) | 'practice'
+  copilotMode: CopilotProtocol.DEFAULT_MODE, // 'caption-only' (default) | 'practice' (Spoken Script)
+  replyLang: 'auto', // 'auto' | 'zh-TW' | 'en'
   position: CopilotProtocol.DEFAULT_POSITION,
   resume: CopilotProtocol.DEFAULT_ACADEMIC_PROFILE,
   customPrompt:'',
@@ -542,7 +551,7 @@ let config = {
   settingsOpen: true,
   silenceThresh: 1800,
   answerMode: 'manual',   // 'manual' = tap to start / tap to stop, 'auto' = answer on every pause
-  whisperLang: 'en',
+  whisperLang: '',
   companionBindMode: 'localhost',
   ollamaEnabled: false,
   ollamaModel: 'llama3.1:8b',
@@ -614,6 +623,7 @@ let lastFeedState = {
   speaker: '',
   question_en: '',
   translation_zh_tw: '',
+  spoken_script: '',
   talking_points_en: [],
   latency_ms: null,
   provider: '',
@@ -633,11 +643,12 @@ try {
     config.providerOrder = [saved.primaryProvider, ...ORDERABLE_PROVIDERS.filter(p => p !== saved.primaryProvider)];
   }
   config.copilotMode = CopilotProtocol.normalizeMode(config.copilotMode);
+  config.replyLang   = CopilotProtocol.normalizeReplyLang(config.replyLang);
   if (saved.position === undefined) config.position = CopilotProtocol.DEFAULT_POSITION;
   if (saved.resume === undefined)   config.resume   = CopilotProtocol.DEFAULT_ACADEMIC_PROFILE;
-  // Migrate deprecated/removed Gemini 2.5 Flash default to live 3.5 Flash Lite
-  if (config.modelGemini === 'gemini-2.5-flash' || config.modelGemini === 'gemini-2.0-flash') {
-    config.modelGemini = 'gemini-3.5-flash-lite';
+  // Migrate deprecated/congested Gemini defaults to live-verified 3.1 Flash Lite
+  if (['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite'].includes(config.modelGemini)) {
+    config.modelGemini = 'gemini-3.1-flash-lite';
   }
   // Drop outdated Anthropic model ids that no longer exist (would 400).
   if (['claude-sonnet-4-6', 'claude-opus-4-6'].includes(config.modelAnthropic)) {
@@ -647,7 +658,7 @@ try {
 
   const fields = ['keyGroq','keyAnthropic','keyGemini','keyOpenAI','keyDeepseek','keyZai',
     'modelGroq','modelAnthropic','modelGemini','modelOpenAI','modelDeepseek','modelZai',
-    'position','resume','customPrompt','silenceThresh','whisperLang','ollamaModel','ollamaUrl'];
+    'position','resume','customPrompt','silenceThresh','whisperLang','replyLang','ollamaModel','ollamaUrl'];
   fields.forEach(id => {
     const el = document.getElementById(id);
     if (el && config[id] !== undefined) el.value = config[id];
@@ -866,12 +877,13 @@ function setCopilotMode(mode) {
   saveConfig();
   applyCopilotModeUI();
   addSysMsg(next === 'practice'
-    ? '🎯 Mode switched: Practice Hints (mock / authorized only — profile grounded, max 3 English talking points)'
-    : '💬 Mode switched: Caption & zh-TW Translation Only (suggestions hidden)');
+    ? '🎙 Mode switched: Spoken Script (direct read-aloud draft grounded in your profile, no bullet hints)'
+    : '💬 Mode switched: Caption & Translation Only (script hidden)');
   publishCompanionState({
     ...lastFeedState,
     id: lastFeedState.id,
     mode: next,
+    spoken_script: next === 'practice' ? lastFeedState.spoken_script : '',
     talking_points_en: next === 'practice' ? lastFeedState.talking_points_en : [],
     timestamp: Date.now()
   });
@@ -879,6 +891,10 @@ function setCopilotMode(mode) {
 
 document.querySelectorAll('#copilotModeSwitch .copilot-mode-btn')
   .forEach(b => b.addEventListener('click', () => setCopilotMode(b.dataset.cmode)));
+document.getElementById('replyLang')?.addEventListener('change', (e) => {
+  config.replyLang = CopilotProtocol.normalizeReplyLang(e.target.value);
+  saveConfig();
+});
 applyCopilotModeUI();
 
 function publishCompanionState(partial) {
@@ -1033,6 +1049,7 @@ async function toggleRecord() {
 function buildSystemPrompt() {
   return CopilotProtocol.buildCopilotSystemPrompt({
     mode: config.copilotMode,
+    replyLang: config.replyLang,
     position: config.position,
     academicProfile: config.resume,
     customPrompt: config.customPrompt
@@ -1107,7 +1124,8 @@ async function runAIExchange(opts = {}) {
     status: 'THINKING',
     speaker: opts.speaker || '',
     question_en: rawQuestionEn,
-    translation_zh_tw: '正在翻譯與整理中…',
+    translation_zh_tw: '正在生成中…',
+    spoken_script: activeMode === 'practice' ? '正在依背景生成可直接照唸的逐字稿…' : '',
     talking_points_en: [],
     latency_ms: null,
     is_sample: Boolean(opts.isSample)
@@ -1135,6 +1153,7 @@ async function runAIExchange(opts = {}) {
         speaker: opts.speaker || '',
         question_en: parsed.question_en,
         translation_zh_tw: parsed.translation_zh_tw,
+        spoken_script: parsed.spoken_script,
         talking_points_en: parsed.talking_points_en,
         latency_ms: latencyMs,
         provider,
@@ -1293,37 +1312,53 @@ async function callGemini(key, model, msgs, opts = {}) {
     else contents.push({ role, parts });
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const sendReq = async (disableThinking) => {
-    const body = CopilotProtocol.buildGeminiRequestBody({
-      model,
-      systemPrompt: buildSystemPrompt(),
-      contents,
-      expectJson: opts.expectJson !== false,
-      disableThinking
-    });
-    return fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body)
-    });
-  };
-
-  let res = await sendReq(true);
-  if (!res.ok && res.status === 400) {
-    const errJson = await res.json().catch(() => ({}));
-    const errMsg = errJson.error?.message || res.statusText;
-    if (/thinkingConfig|thinking_config/i.test(errMsg)) {
-      res = await sendReq(false);
-    } else {
-      throw new Error(`400: ${errMsg}`);
-    }
+  // Fast fallback chain on transient 503 high-demand spikes
+  const candidates = [model];
+  for (const fb of ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']) {
+    if (!candidates.includes(fb)) candidates.push(fb);
   }
-  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(`${res.status}: ${e.error?.message || res.statusText}`); }
-  const d = await res.json();
-  const txt = CopilotProtocol.extractGeminiText(d);
-  if (txt) return txt;
-  throw new Error('Gemini: unexpected empty response');
+
+  let lastErr = null;
+  for (const candidateModel of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
+    const sendReq = async (disableThinking) => {
+      const body = CopilotProtocol.buildGeminiRequestBody({
+        model: candidateModel,
+        systemPrompt: buildSystemPrompt(),
+        contents,
+        expectJson: opts.expectJson !== false,
+        disableThinking
+      });
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(body)
+      });
+    };
+
+    let res = await sendReq(true);
+    if (!res.ok && res.status === 400) {
+      const errJson = await res.json().catch(() => ({}));
+      const errMsg = errJson.error?.message || res.statusText;
+      if (/thinkingConfig|thinking_config/i.test(errMsg)) {
+        res = await sendReq(false);
+      } else {
+        lastErr = new Error(`400: ${errMsg}`);
+        break;
+      }
+    }
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      lastErr = new Error(`${res.status}: ${e.error?.message || res.statusText}`);
+      if (res.status === 503 || res.status === 404) continue;
+      throw lastErr;
+    }
+    const d = await res.json();
+    const txt = CopilotProtocol.extractGeminiText(d);
+    if (txt) return txt;
+    lastErr = new Error('Gemini: unexpected empty response');
+  }
+  throw lastErr || new Error('Gemini unavailable');
 }
 
 async function callOpenAI(key, model, msgs) {
@@ -1427,7 +1462,7 @@ async function transcribeWithGemini(audioBlob) {
   if (!key) throw new Error('Gemini key not set');
   const b64 = await blobToBase64(audioBlob);
   if (!b64) throw new Error('Gemini: empty audio');
-  const model = config.modelGemini || 'gemini-3.5-flash-lite';
+  const model = config.modelGemini || 'gemini-3.1-flash-lite';
   const langHint = config.whisperLang ? ` The spoken language is "${config.whisperLang}".` : '';
   const body = CopilotProtocol.buildGeminiRequestBody({
     model,
@@ -2045,7 +2080,7 @@ async function testGemini() {
     if (out) { out.textContent = '✗ Enter a Gemini API key first'; out.style.color = 'var(--red)'; }
     return;
   }
-  const model = config.modelGemini || 'gemini-3.5-flash-lite';
+  const model = config.modelGemini || 'gemini-3.1-flash-lite';
   if (out) { out.textContent = `⏳ Testing ${model}...`; out.style.color = 'var(--muted2)'; }
   const t0 = performance.now();
   try {
@@ -2155,27 +2190,28 @@ function addCopilotMessage(parsed, provider, model, latencyMs) {
   const pt = provider ? `<span class="provider-tag">${esc(provider)}</span>` : '';
   const lt = Number.isFinite(latencyMs) ? `<span class="latency-tag">${(latencyMs / 1000).toFixed(1)}s</span>` : '';
   const modeTag = parsed.mode === 'practice'
-    ? '<span class="provider-tag" style="color:#c4b5fd;border-color:rgba(124,106,247,0.45)">PRACTICE</span>'
+    ? '<span class="provider-tag" style="color:#6ee7b7;border-color:rgba(0,229,160,0.45)">SCRIPT</span>'
     : '<span class="provider-tag" style="color:var(--accent);border-color:rgba(0,212,255,0.4)">CAPTION</span>';
 
   let bodyHtml = '<div class="copilot-card">';
-  if (parsed.question_en) {
-    bodyHtml += `<div><div class="copilot-sec-label">English</div><div class="copilot-en">${esc(parsed.question_en)}</div></div>`;
+  if (parsed.mode === 'practice' && parsed.spoken_script) {
+    bodyHtml += `<div><div class="copilot-sec-label" style="color:#6ee7b7">可直接照唸逐字稿</div><div class="copilot-script">${esc(parsed.spoken_script)}</div></div>`;
   }
-  bodyHtml += `<div><div class="copilot-sec-label">繁體中文翻譯</div><div class="copilot-zh">${esc(parsed.translation_zh_tw)}</div></div>`;
-  if (parsed.mode === 'practice' && parsed.talking_points_en.length) {
-    bodyHtml += `<div><div class="copilot-sec-label">English Talking Points (Mock / Authorized)</div><ul class="copilot-points">` +
-      parsed.talking_points_en.map(p => `<li>${esc(p)}</li>`).join('') +
-      `</ul></div>`;
-  } else if (parsed.mode === 'caption-only') {
-    bodyHtml += `<div class="copilot-caption-note">Caption-only mode active — answer suggestions suppressed.</div>`;
+  if (parsed.question_en) {
+    bodyHtml += `<div><div class="copilot-sec-label">Heard</div><div class="copilot-en">${esc(parsed.question_en)}</div></div>`;
+  }
+  if (parsed.translation_zh_tw) {
+    bodyHtml += `<div><div class="copilot-sec-label">繁中翻譯 / 摘要</div><div class="copilot-zh">${esc(parsed.translation_zh_tw)}</div></div>`;
+  }
+  if (parsed.mode === 'caption-only') {
+    bodyHtml += `<div class="copilot-caption-note">Caption-only mode active — spoken script suppressed.</div>`;
   }
   bodyHtml += '</div>';
 
   const copyPayload = [
-    parsed.question_en ? `EN: ${parsed.question_en}` : '',
-    `繁中: ${parsed.translation_zh_tw}`,
-    parsed.talking_points_en.length ? 'Talking Points:\n- ' + parsed.talking_points_en.join('\n- ') : ''
+    parsed.spoken_script || '',
+    parsed.question_en ? `Heard: ${parsed.question_en}` : '',
+    parsed.translation_zh_tw ? `繁中: ${parsed.translation_zh_tw}` : ''
   ].filter(Boolean).join('\n\n');
 
   el.innerHTML = `<div class="msg-meta"><div class="msg-role"><div class="role-dot" style="background:var(--accent)"></div>COPILOT ${modeTag}${pt}${lt}</div><button class="btn-copy">copy</button></div><div class="msg-body ai">${bodyHtml}</div>`;
@@ -2395,14 +2431,11 @@ document.getElementById('btnCompanionPreview')?.addEventListener('click', () => 
     status: 'DONE',
     speaker: 'INTERVIEWER',
     question_en: CopilotProtocol.SAMPLE_QUESTIONS[0],
-    translation_zh_tw: '你可以介紹一下你的學術背景，以及為什麼想申請機器學習或電機資訊（ECE）碩士嗎？（[範例預覽，未呼叫付費 API]）',
-    talking_points_en: mode === 'practice'
-      ? [
-          'My undergraduate background is in Industrial Engineering & Management at NCTU, with foundational math in calculus, linear algebra, and engineering mathematics.',
-          'I am targeting Fall 2027 graduate programs in ECE, ML, or Data Science to build deeper machine learning and AI systems expertise.',
-          'Note: Add your own verified projects or SOP details in Academic Profile before live mock interviews.'
-        ]
-      : [],
+    translation_zh_tw: '對方請你自我介紹，並說明大學念工工後轉往 AI／機器學習的動機。（[範例預覽]）',
+    spoken_script: mode === 'practice'
+      ? '你好，我大學畢業於陽明交大工業工程與管理學系。在學期間我修習了微積分、線性代數與工程數學，建立了紮實的數理基礎，也因此對機器學習與 AI 系統產生濃厚興趣。接下來我希望朝 ECE、ML 與資料科學領域深化，預計申請 2027 秋季研究所。'
+      : '',
+    talking_points_en: [],
     latency_ms: 0,
     provider: 'fixture',
     model: 'offline-sample',

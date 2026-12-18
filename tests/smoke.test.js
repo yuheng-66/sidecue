@@ -62,20 +62,22 @@ test('CopilotProtocol: caption-only mode suppresses suggestions and excludes per
 test('CopilotProtocol: practice mode includes verified profile and anti-fabrication guardrails', () => {
   const prompt = protocol.buildCopilotSystemPrompt({
     mode: 'practice',
+    replyLang: 'auto',
     position: protocol.DEFAULT_POSITION,
     academicProfile: protocol.DEFAULT_ACADEMIC_PROFILE
   });
 
-  assert.match(prompt, /MOCK \/ AUTHORIZED PRACTICE/i);
+  assert.match(prompt, /SPOKEN SCRIPT/i);
   assert.match(prompt, /National Chiao Tung University/);
   assert.match(prompt, /Linear Algebra/);
   assert.match(prompt, /Never invent experience/i);
 });
 
-test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, practice cap, and fallback', () => {
+test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_script in practice, and fallback', () => {
   const modelTriedToSuggest = JSON.stringify({
     question_en: 'Why do you want to study ML?',
     translation_zh_tw: '你為什麼想研讀機器學習？',
+    spoken_script: 'Hi, I graduated from NCTU in Industrial Engineering and Management.',
     talking_points_en: ['Point 1', 'Point 2', 'Point 3', 'Point 4']
   });
 
@@ -86,6 +88,7 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, practic
   assert.equal(captionResult.mode, 'caption-only');
   assert.equal(captionResult.question_en, 'Why do you want to study ML?');
   assert.equal(captionResult.translation_zh_tw, '你為什麼想研讀機器學習？');
+  assert.equal(captionResult.spoken_script, '');
   assert.deepEqual(captionResult.talking_points_en, []);
   assert.equal(captionResult.parse_fallback, false);
 
@@ -94,15 +97,16 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, practic
     mode: 'practice'
   });
   assert.equal(practiceResult.mode, 'practice');
+  assert.equal(practiceResult.spoken_script, 'Hi, I graduated from NCTU in Industrial Engineering and Management.');
   assert.equal(practiceResult.talking_points_en.length, 3);
   assert.deepEqual(practiceResult.talking_points_en, ['Point 1', 'Point 2', 'Point 3']);
 
-  const plainFallback = protocol.parseCopilotResponse('這是純文字翻譯回傳', {
+  const plainFallback = protocol.parseCopilotResponse('這是純文字口語稿回傳', {
     fallbackQuestionEn: 'Original spoken English',
     mode: 'practice'
   });
   assert.equal(plainFallback.question_en, 'Original spoken English');
-  assert.equal(plainFallback.translation_zh_tw, '這是純文字翻譯回傳');
+  assert.equal(plainFallback.spoken_script, '這是純文字口語稿回傳');
   assert.deepEqual(plainFallback.talking_points_en, []);
   assert.equal(plainFallback.parse_fallback, true);
 });

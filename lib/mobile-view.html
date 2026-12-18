@@ -116,6 +116,18 @@
     border-color: rgba(56, 189, 248, 0.45);
     background: #10192b;
   }
+  .card.script {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: #0d1d1a;
+  }
+  .text-script {
+    font-size: clamp(22px, 5.8vw, 28px);
+    font-weight: 600;
+    color: #ffffff;
+    word-break: break-word;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
   .card.hints {
     border-color: rgba(192, 132, 252, 0.45);
     background: #171326;
@@ -197,20 +209,28 @@
 
   <div id="alertBanner" class="banner" role="alert"></div>
 
-  <section class="card" aria-label="Latest English Transcript">
+  <section id="scriptCard" class="card script hidden" aria-label="Read-Aloud Spoken Script">
     <div class="card-label">
-      <span>Latest English Transcript</span>
+      <span style="color:#6ee7b7">可直接照唸逐字稿 · SPOKEN SCRIPT</span>
+      <span id="scriptMeta" class="meta"></span>
+    </div>
+    <div id="spokenScript" class="text-script"></div>
+  </section>
+
+  <section class="card" aria-label="Latest Transcript">
+    <div class="card-label">
+      <span>Heard Utterance · 對方說的話</span>
       <span id="activityMeta" class="meta">READY</span>
     </div>
     <div id="questionEn" class="text-en placeholder">Waiting for the next utterance from desktop…</div>
   </section>
 
-  <section class="card primary" aria-label="Traditional Chinese Translation">
+  <section id="translationCard" class="card primary" aria-label="Traditional Chinese Translation">
     <div class="card-label">
-      <span>繁體中文翻譯</span>
+      <span>繁體中文翻譯 / 摘要</span>
       <span id="latencyMeta" class="meta"></span>
     </div>
-    <div id="translationZh" class="text-zh placeholder">等待桌機端傳送即時翻譯…</div>
+    <div id="translationZh" class="text-zh placeholder">等待桌機端傳送即時內容…</div>
   </section>
 
   <section id="hintsCard" class="card hints hidden" aria-label="English Talking Points">
@@ -238,7 +258,11 @@
   const activityMeta = document.getElementById('activityMeta');
   const latencyMeta = document.getElementById('latencyMeta');
   const questionEnEl = document.getElementById('questionEn');
+  const translationCardEl = document.getElementById('translationCard');
   const translationZhEl = document.getElementById('translationZh');
+  const scriptCardEl = document.getElementById('scriptCard');
+  const spokenScriptEl = document.getElementById('spokenScript');
+  const scriptMetaEl = document.getElementById('scriptMeta');
   const hintsCardEl = document.getElementById('hintsCard');
   const talkingPointsEl = document.getElementById('talkingPoints');
   const modeFooterEl = document.getElementById('modeFooter');
@@ -273,19 +297,22 @@
 
     const mode = payload.mode === 'practice' ? 'practice' : 'caption-only';
     modePill.className = 'pill ' + (mode === 'practice' ? 'mode-practice' : 'mode-caption');
-    modePill.textContent = mode === 'practice' ? 'PRACTICE HINTS' : 'CAPTION ONLY';
+    modePill.textContent = mode === 'practice' ? 'SPOKEN SCRIPT' : 'CAPTION ONLY';
     modeFooterEl.textContent = mode === 'practice'
-      ? 'Read-only mobile companion · Mock / Authorized Practice Mode'
-      : 'Read-only mobile companion · Caption & translation only (suggestions hidden)';
+      ? 'Read-only mobile companion · Spoken Script Mode (Grounded in your profile)'
+      : 'Read-only mobile companion · Caption & translation only (script hidden)';
 
     const status = payload.status || 'READY';
     const sampleTag = payload.is_sample ? ' · SAMPLE' : '';
     activityMeta.textContent = status + sampleTag;
 
     const metaParts = [];
-    if (payload.provider) metaParts.push(payload.provider.toUpperCase());
+    if (payload.model) metaParts.push(payload.model);
+    else if (payload.provider) metaParts.push(payload.provider.toUpperCase());
     if (typeof payload.latency_ms === 'number') metaParts.push((payload.latency_ms / 1000).toFixed(1) + 's');
-    latencyMeta.textContent = metaParts.join(' · ');
+    const metaStr = metaParts.join(' · ');
+    latencyMeta.textContent = metaStr;
+    scriptMetaEl.textContent = metaStr;
 
     if (payload.question_en) {
       questionEnEl.className = 'text-en';
@@ -295,12 +322,27 @@
       questionEnEl.textContent = 'Waiting for the next utterance from desktop…';
     }
 
+    const scriptText = mode === 'practice' && typeof payload.spoken_script === 'string'
+      ? payload.spoken_script.trim()
+      : '';
+    if (scriptText) {
+      spokenScriptEl.textContent = scriptText;
+      scriptCardEl.classList.remove('hidden');
+    } else {
+      spokenScriptEl.textContent = '';
+      scriptCardEl.classList.add('hidden');
+    }
+
     if (payload.translation_zh_tw) {
+      translationCardEl.classList.remove('hidden');
       translationZhEl.className = 'text-zh';
       translationZhEl.textContent = payload.translation_zh_tw;
+    } else if (scriptText) {
+      translationCardEl.classList.add('hidden');
     } else {
+      translationCardEl.classList.remove('hidden');
       translationZhEl.className = 'text-zh placeholder';
-      translationZhEl.textContent = '等待桌機端傳送即時翻譯…';
+      translationZhEl.textContent = '等待桌機端傳送即時內容…';
     }
 
     const points = mode === 'practice' && Array.isArray(payload.talking_points_en)
