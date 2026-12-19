@@ -1,5 +1,5 @@
 {
-  "name": "personal-interview-copilot",
+  "name": "sidecue",
   "version": "0.2.1",
   "description": "Real-time English interview captioning, zh-TW translation & zero-button iPhone/iPad Safari companion over Tailscale.",
   "keywords": [
@@ -19,13 +19,13 @@
     "openai",
     "ollama"
   ],
-  "homepage": "https://github.com/yuheng-66/personal-interview-copilot#readme",
+  "homepage": "https://github.com/yuheng-66/sidecue#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yuheng-66/personal-interview-copilot.git"
+    "url": "git+https://github.com/yuheng-66/sidecue.git"
   },
   "bugs": {
-    "url": "https://github.com/yuheng-66/personal-interview-copilot/issues"
+    "url": "https://github.com/yuheng-66/sidecue/issues"
   },
   "author": "yuheng-66",
   "license": "MIT",
@@ -43,9 +43,9 @@
     "electron-builder": "^24.0.0"
   },
   "build": {
-    "appId": "com.personal.interview-copilot",
-    "productName": "Personal Interview Copilot",
-    "executableName": "Personal Interview Copilot",
+    "appId": "com.yuheng.sidecue",
+    "productName": "SideCue",
+    "executableName": "SideCue",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -61,7 +61,7 @@
     ],
     "publish": null,
     "win": {
-      "executableName": "Personal Interview Copilot",
+      "executableName": "SideCue",
       "icon": "build/icon.png",
       "target": [
         {
@@ -81,10 +81,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Personal-Interview-Copilot-Setup.${ext}"
+      "artifactName": "SideCue-Setup.${ext}"
     },
     "portable": {
-      "artifactName": "Personal-Interview-Copilot-Portable.${ext}"
+      "artifactName": "SideCue-Portable.${ext}"
     },
     "mac": {
       "icon": "build/icon.png",

@@ -18,7 +18,7 @@ const { loadLocalEnvKeys } = require("./lib/env-loader");
 const { loadLocalProfile } = require("./lib/profile-loader");
 
 // Honest app identity (non-stealth language-support and interview practice copilot).
-const APP_NAME = "Personal Interview Copilot";
+const APP_NAME = "SideCue";
 app.setName(APP_NAME);
 
 const TRAY_ONLY_MODE = process.argv.includes("--tray") || process.env.COPILOT_TRAY_ONLY === "1";
@@ -124,9 +124,9 @@ function setupMenuBarTray() {
     if (process.platform === "darwin") {
       tray.setTitle("🎙");
     }
-    tray.setToolTip("Personal Interview Copilot");
+    tray.setToolTip("SideCue");
     const rebuildMenu = () => Menu.buildFromTemplate([
-      { label: "Personal Interview Copilot · Running", enabled: false },
+      { label: "SideCue · Running", enabled: false },
       { type: "separator" },
       { label: "Toggle Auto Listen", click: () => send("companion-control", { action: "toggle-listen" }) },
       { label: "Send Sample Question", click: () => send("companion-control", { action: "run-sample" }) },

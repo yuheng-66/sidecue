@@ -1,8 +1,8 @@
-# Personal Interview Copilot
+# SideCue
 
 Real-time English interview captioning, Traditional Chinese (`zh-TW`) translation, and a zero-button iPhone / iPad Safari companion running headlessly from your Mac over Tailscale.
 
-![Personal Interview Copilot Dual-Screen Demo](./assets/demo.gif)
+![SideCue Dual-Screen Demo](./assets/demo.gif)
 
 **[▶ Watch Demo Video with Audio (1280×720 MP4)](./assets/demo.mp4)** · **[HD Still Preview](./assets/mobile-companion-preview.png)**
 
@@ -24,8 +24,8 @@ Real-time English interview captioning, Traditional Chinese (`zh-TW`) translatio
 Requires Node.js `18+` and a Google Gemini API key (or Groq / OpenAI / Anthropic / DeepSeek / Z.ai / local Ollama).
 
 ```bash
-git clone https://github.com/yuheng-66/personal-interview-copilot.git
-cd personal-interview-copilot
+git clone https://github.com/yuheng-66/sidecue.git
+cd sidecue
 npm ci
 npm start
 ```

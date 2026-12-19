@@ -1,6 +1,6 @@
 # 分享與多人使用指南（Sharing & Distribution Guide）
 
-這份指南說明如何把 **Personal Interview Copilot** 安全、低成本地分享給朋友、同學或其他工程師使用。
+這份指南說明如何把 **SideCue** 安全、低成本地分享給朋友、同學或其他工程師使用。
 
 ---
 
@@ -24,9 +24,9 @@
 
 1. **確認沒有提交任何私有檔案**：檢查 repo 內只有 `.env.example` 和 `profile.example.md`，沒有 `.env`、`profile.md` 或 `.companion-runtime.json`。
 2. **確認 Git 歷史乾淨**：如果你曾在早期 commit 不小心提交過真實 API Key，請務必到 Google AI Studio **作廢並重發一組新 Key**（單純靠新 commit 刪除檔案，舊 commit 歷史仍看得到）。
-3. **本機 `localStorage` 不會跟著安裝包走**：你自己在開發機輸入過的 API Key 和履歷存在作業系統的使用者資料夾（macOS 在 `~/Library/Application Support/Personal Interview Copilot/`，Windows 在 `%APPDATA%\Personal Interview Copilot\`），執行 `npm run build-mac` 或 `npm run build-win` 打包出來的 `.dmg` / `.exe` **不會包含你的本機設定**。
+3. **本機 `localStorage` 不會跟著安裝包走**：你自己在開發機輸入過的 API Key 和履歷存在作業系統的使用者資料夾（macOS 在 `~/Library/Application Support/SideCue/`，Windows 在 `%APPDATA%\SideCue\`），執行 `npm run build-mac` 或 `npm run build-win` 打包出來的 `.dmg` / `.exe` **不會包含你的本機設定**。
 4. **預設隱私安全**：App 預設啟動為 **`Caption Only`** 模式，且手機端預設綁定 `127.0.0.1`（僅本機），除非使用者自己切換，否則不會對同區網開放。
-5. **保留開源授權**：專案沿用上游 `pyk-boo/ai-interview-helper` 的 MIT License，請保留 `LICENSE` 與來源標註。
+5. **保留開源授權**：請保留專案根目錄的 `LICENSE`（MIT License）。
 
 ---
 
@@ -48,7 +48,7 @@ git push origin v0.2.0
 
 完成後前往 GitHub Repository → **Releases**：
 - **macOS**：下載 `*.dmg`（拖進 Applications 即可）。
-- **Windows**：下載 `Personal-Interview-Copilot-Setup.exe`（標準安裝檔）或 `Personal-Interview-Copilot-Portable.exe`（免安裝綠色版）。
+- **Windows**：下載 `SideCue-Setup.exe`（標準安裝檔）或 `SideCue-Portable.exe`（免安裝綠色版）。
 
 > 如果你是從其他帳號 Fork 或因為 OAuth 權限未包含 `workflow` scope 而無法推送 `.github/workflows/release.yml`，可改在 GitHub 網頁版直接新增 `.github/workflows/release.yml`，或改用下方本機打包。
 
@@ -69,7 +69,7 @@ npm run build-win
 
 #### ⚠️ 提醒收件人：未簽章應用程式的首次開啟提示
 由於個人開源專案未付費購買 Apple Developer ID 與 Windows EV Code Signing 憑證，第一次打開安裝檔時系統會顯示安全提醒：
-- **macOS**：對 App 按右鍵 →「打開（Open）」，或在終端機執行 `xattr -cr "/Applications/Personal Interview Copilot.app"`。
+- **macOS**：對 App 按右鍵 →「打開（Open）」，或在終端機執行 `xattr -cr "/Applications/SideCue.app"`。
 - **Windows**：SmartScreen 跳出警告時，點擊「其他資訊（More info）」→「仍要執行（Run anyway）」。
 
 ---
@@ -79,8 +79,8 @@ npm run build-win
 如果對方有安裝 Node.js 18+，可以直接提供這個 4 步驟指令給他們：
 
 ```bash
-git clone https://github.com/yuheng-66/personal-interview-copilot.git
-cd personal-interview-copilot
+git clone https://github.com/yuheng-66/sidecue.git
+cd sidecue
 npm ci
 npm start
 ```

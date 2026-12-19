@@ -249,7 +249,7 @@ test('CompanionServer: localhost bind, auth/401, no permissive CORS, read-only 4
     // Authorized HTML view + security headers
     const htmlRes = await httpRequest(`${base}/?token=${encodeURIComponent(st.token)}`);
     assert.equal(htmlRes.status, 200);
-    assert.match(htmlRes.body, /Interview Copilot/);
+    assert.match(htmlRes.body, /SideCue/);
     assert.equal(htmlRes.headers['x-content-type-options'], 'nosniff');
     assert.equal(htmlRes.headers['x-frame-options'], 'DENY');
     assert.equal(htmlRes.headers['access-control-allow-origin'], undefined);
