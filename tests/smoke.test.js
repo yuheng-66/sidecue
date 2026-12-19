@@ -8,6 +8,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const protocol = require('../lib/copilot-protocol');
+const captionPipeline = require('../lib/caption-pipeline');
+const qrSvg = require('../lib/qr-svg');
 const { createCompanionServer, isTailscaleIPv4 } = require('../lib/companion-server');
 const { parseEnvContent } = require('../lib/env-loader');
 const { loadLocalProfile, MAX_PROFILE_CHARS } = require('../lib/profile-loader');
@@ -17,7 +19,7 @@ test('ProfileLoader: loads local profile.md with word count and safe cap', () =>
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'copilot-prof-'));
   try {
     assert.equal(loadLocalProfile(tmpDir).exists, false);
-    fs.writeFileSync(path.join(tmpDir, 'profile.md'), 'NCTU Industrial Engineering ML project', 'utf8');
+    fs.writeFileSync(path.join(tmpDir, 'profile.md'), 'University CS ML research project', 'utf8');
     const info = loadLocalProfile(tmpDir);
     assert.equal(info.exists, true);
     assert.equal(info.words, 5);
@@ -28,7 +30,7 @@ test('ProfileLoader: loads local profile.md with word count and safe cap', () =>
 });
 
 test('CompanionServer: classifies Tailscale 100.64.0.0/10 CGNAT addresses accurately', () => {
-  assert.equal(isTailscaleIPv4('100.76.44.49'), true);
+  assert.equal(isTailscaleIPv4('100.100.10.5'), true);
   assert.equal(isTailscaleIPv4('100.64.0.1'), true);
   assert.equal(isTailscaleIPv4('100.127.255.254'), true);
   assert.equal(isTailscaleIPv4('100.63.255.255'), false);
@@ -66,12 +68,12 @@ function httpRequest(url, opts = {}) {
 test('CopilotProtocol: caption-only mode suppresses suggestions and excludes personal profile', () => {
   const prompt = protocol.buildCopilotSystemPrompt({
     mode: 'caption-only',
-    position: '2027 Fall MS in ECE',
-    academicProfile: 'SECRET_PROFILE_DETAIL_NCTU_IE'
+    position: 'M.S. in Computer Science',
+    academicProfile: 'SECRET_PROFILE_DETAIL_PRIVATE_BIO'
   });
 
   assert.match(prompt, /CAPTION & TRANSLATION ONLY/i);
-  assert.doesNotMatch(prompt, /SECRET_PROFILE_DETAIL_NCTU_IE/);
+  assert.doesNotMatch(prompt, /SECRET_PROFILE_DETAIL_PRIVATE_BIO/);
   assert.match(prompt, /Never invent experience/i);
 });
 
@@ -84,8 +86,9 @@ test('CopilotProtocol: practice mode includes verified profile and anti-fabricat
   });
 
   assert.match(prompt, /SPOKEN SCRIPT/i);
-  assert.match(prompt, /National Chiao Tung University/);
-  assert.match(prompt, /Linear Algebra/);
+  assert.match(prompt, /Education:/);
+  assert.match(prompt, /Experience \/ Projects:/);
+  assert.doesNotMatch(prompt, /National Chiao Tung University/);
   assert.match(prompt, /Never invent experience/i);
 });
 
@@ -93,8 +96,8 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_
   const modelTriedToSuggest = JSON.stringify({
     question_en: 'Why do you want to study ML?',
     translation_zh_tw: '你為什麼想研讀機器學習？',
-    spoken_script: 'Hi, I graduated from NCTU in Industrial Engineering and Management.',
-    keywords: ['NCTU IE', 'Linear Algebra', 'Engineering Math', 'ML/AI', 'Fall 2027', 'Extra6'],
+    spoken_script: 'Hi, I built distributed ML pipelines during my internship.',
+    keywords: ['ML Pipeline', 'PyTorch', 'Latency', 'Testing', 'Evaluation', 'Extra6'],
     talking_points_en: ['Point 1', 'Point 2', 'Point 3', 'Point 4']
   });
 
@@ -115,8 +118,8 @@ test('CopilotProtocol: parseCopilotResponse enforces caption-only strip, spoken_
     mode: 'practice'
   });
   assert.equal(practiceResult.mode, 'practice');
-  assert.equal(practiceResult.spoken_script, 'Hi, I graduated from NCTU in Industrial Engineering and Management.');
-  assert.deepEqual(practiceResult.keywords, ['NCTU IE', 'Linear Algebra', 'Engineering Math', 'ML/AI', 'Fall 2027']);
+  assert.equal(practiceResult.spoken_script, 'Hi, I built distributed ML pipelines during my internship.');
+  assert.deepEqual(practiceResult.keywords, ['ML Pipeline', 'PyTorch', 'Latency', 'Testing', 'Evaluation']);
   assert.equal(practiceResult.talking_points_en.length, 3);
   assert.deepEqual(practiceResult.talking_points_en, ['Point 1', 'Point 2', 'Point 3']);
 
@@ -189,17 +192,32 @@ test('CopilotProtocol: sanitizeFeedPayload strips secrets, CV, and talking point
   assert.doesNotMatch(JSON.stringify(clean), /AIzaSECRET|sk-secret|FULL PRIVATE CV/);
 });
 
-test('Inline JS syntax check for index.html and lib/mobile-view.html', () => {
+test('Inline & modular renderer JS syntax check for index.html, lib/renderer-*.js, and lib/mobile-view.html', () => {
+  const rootDir = path.join(__dirname, '..');
   for (const rel of ['index.html', 'lib/mobile-view.html']) {
-    const html = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
-    const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
+    const html = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    const inlineScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)]
       .filter(m => !/\bsrc\s*=/.test(m[1]))
       .map(m => m[2]);
-    assert.ok(scripts.length >= 1, `Expected inline script in ${rel}`);
-    for (const code of scripts) {
+    assert.ok(inlineScripts.length >= 1, `Expected inline script in ${rel}`);
+    for (const code of inlineScripts) {
       assert.doesNotThrow(() => new vm.Script(code, { filename: rel }));
     }
   }
+
+  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const scriptSrcs = [...indexHtml.matchAll(/<script\s+src="([^"]+)"/gi)].map(m => m[1]);
+  assert.ok(scriptSrcs.includes('./lib/renderer-state.js'));
+  assert.ok(scriptSrcs.includes('./lib/renderer-companion.js'));
+
+  const combined = [];
+  for (const src of scriptSrcs) {
+    const fullPath = path.join(rootDir, src.replace(/^\.\//, ''));
+    const code = fs.readFileSync(fullPath, 'utf8');
+    assert.doesNotThrow(() => new vm.Script(code, { filename: src }));
+    if (src.includes('renderer-')) combined.push(code);
+  }
+  assert.doesNotThrow(() => new vm.Script(combined.join('\n;\n'), { filename: 'combined-renderer.js' }));
 });
 
 test('CompanionServer: localhost bind, auth/401, no permissive CORS, read-only 405, live SSE, token rotation, stop', async () => {
@@ -351,4 +369,167 @@ test('CompanionServer: authenticated /api/control forwards allowlisted actions a
   } finally {
     await srv.stop();
   }
+});
+
+test('CopilotProtocol: buildLiveTranslatePrompt, broader Flash thinkingBudget=0, and telemetry fields', () => {
+  const prompt = protocol.buildLiveTranslatePrompt('Could you describe the latency bottleneck?');
+  assert.match(prompt, /Traditional Chinese/);
+  assert.match(prompt, /Could you describe the latency bottleneck\?/);
+
+  for (const model of ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest']) {
+    const body = protocol.buildGeminiRequestBody({
+      model,
+      contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
+      expectJson: false
+    });
+    assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  }
+
+  const sanitized = protocol.sanitizeFeedPayload({
+    mode: 'caption-only',
+    status: 'LISTENING',
+    question_en: 'Rolling caption',
+    translation_zh_tw: '即時字幕',
+    stt_latency_ms: 412,
+    is_partial_translation: true,
+    keyGemini: 'AIza-MUST-NOT-LEAK'
+  });
+  assert.equal(sanitized.stt_latency_ms, 412);
+  assert.equal(sanitized.is_partial_translation, true);
+  assert.equal('keyGemini' in sanitized, false);
+});
+
+test('CaptionPipeline.createOrderedSlicePipeline: commits out-of-order STT in sequence, decouples onFinalTurn, handles epochs', async () => {
+  const committed = [];
+  const finals = [];
+  let finishSlice0;
+  let stage2Blocked = true;
+
+  const pipe = captionPipeline.createOrderedSlicePipeline({
+    maxConcurrency: 3,
+    transcribe: (blob) => {
+      if (blob.id === 0) {
+        return new Promise((resolve) => { finishSlice0 = () => resolve('First part'); });
+      }
+      if (blob.id === 1) return Promise.resolve('Second part');
+      if (blob.id === 2) return Promise.resolve('Next turn after reset');
+      return Promise.resolve('');
+    },
+    onPartialCommit: (entry) => committed.push(`${entry.seq}:${entry.text}:${entry.isFinal}`),
+    onFinalTurn: async (info) => {
+      finals.push(info);
+      // Even while Stage 2 awaits externally, next STT slice must proceed immediately
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      stage2Blocked = false;
+    }
+  });
+
+  const p0 = pipe.enqueue({ id: 0 }, false, 0);
+  const p1 = pipe.enqueue({ id: 1 }, true, 0);
+  await new Promise(r => setTimeout(r, 15));
+  // Slice 1 resolved before Slice 0, so neither should commit until Slice 0 finishes.
+  assert.deepEqual(committed, []);
+
+  finishSlice0();
+  await Promise.all([p0, p1]);
+  assert.deepEqual(committed, ['0:First part:false', '1:Second part:true']);
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(finals.length, 1);
+  assert.equal(stage2Blocked, true);
+
+  // Epoch reset drops stale enqueue and accepts new epoch
+  pipe.resetEpoch(1);
+  assert.equal(await pipe.enqueue({ id: 2 }, false, 0), null);
+  await pipe.enqueue({ id: 2 }, false, 1);
+  assert.equal(committed.at(-1), '2:Next turn after reset:false');
+});
+
+test('CaptionPipeline.createCoalescedTranslator: coalesces bursts, aborts superseded calls, and resets cleanly', async () => {
+  const aborted = [];
+  const outputs = [];
+  const calls = [];
+
+  const translator = captionPipeline.createCoalescedTranslator({
+    minChars: 4,
+    debounceMs: 15,
+    translate: (text, signal) => new Promise((resolve, reject) => {
+      calls.push(text);
+      signal.addEventListener('abort', () => {
+        aborted.push(text);
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+      setTimeout(() => resolve(`ZH(${text})`), text === 'slow first query' ? 80 : 10);
+    }),
+    onTranslated: (res) => outputs.push(res.translation)
+  });
+
+  assert.equal(translator.schedule('hi', { epoch: 0 }), false); // below minChars
+  translator.schedule('burst 1', { epoch: 0 });
+  translator.schedule('slow first query', { epoch: 0 });
+  const slowPromise = translator.flush(); // starts 'slow first query' (80ms); 'burst 1' was coalesced
+
+  translator.schedule('newer faster query', { epoch: 0 });
+  await slowPromise;
+  await new Promise(r => setTimeout(r, 45));
+
+  assert.deepEqual(calls, ['slow first query', 'newer faster query']);
+  assert.deepEqual(aborted, ['slow first query']);
+  assert.deepEqual(outputs, ['ZH(newer faster query)']);
+
+  translator.reset(2);
+  assert.equal(translator.getEpoch(), 2);
+  assert.equal(translator.schedule('stale epoch text', { epoch: 0 }), false);
+});
+
+test('CaptionPipeline.createAdaptiveVad & createModelSelector: floor adaptation, sticky fallback, and cooldown recovery', () => {
+  const vad = captionPipeline.createAdaptiveVad({ minThreshold: 4.5, maxThreshold: 18, calibrationFrames: 3 });
+  for (let i = 0; i < 4; i++) vad.update(1.5);
+  assert.equal(vad.update(1.5).isSilent, true);
+  assert.equal(vad.update(12.0).isSilent, false);
+  // Active speech should not push noise floor above silence detection range
+  const afterSpeechThresh = vad.getThreshold();
+  assert.ok(afterSpeechThresh >= 4.5 && afterSpeechThresh <= 18);
+  vad.reset();
+  assert.equal(vad.getFloor(), 2.0);
+
+  let fakeNow = 1000;
+  const selector = captionPipeline.createModelSelector(['m1', 'm2', 'm3'], {
+    cooldownMs: 5000,
+    now: () => fakeNow
+  });
+  assert.deepEqual(selector.getOrdered(), ['m1', 'm2', 'm3']);
+
+  selector.markFailure('m1');
+  assert.deepEqual(selector.getOrdered(), ['m2', 'm3', 'm1']);
+
+  selector.markSuccess('m3');
+  assert.deepEqual(selector.getOrdered(), ['m3', 'm2', 'm1']);
+
+  fakeNow += 5001; // m1 cooldown expires, sticky m3 stays preferred first
+  assert.deepEqual(selector.getOrdered(), ['m3', 'm1', 'm2']);
+});
+
+test('QrSvg: computes BCH format/version bits, finder patterns, and offline SVG for 192-bit token URLs', () => {
+  assert.equal(qrSvg.computeFormatBits(0), 0x77c4);
+  assert.equal(qrSvg.computeVersionBits(7), 0x07c94);
+
+  const sampleUrl = 'http://100.100.10.5:47832/?token=0123456789abcdef0123456789abcdef0123456789abcdef';
+  const encoded = qrSvg.encodeQrMatrix(sampleUrl);
+  assert.ok(encoded.version >= 4 && encoded.version <= 9);
+  assert.equal(encoded.matrix.length, encoded.size);
+  // Verify top-left 7x7 finder pattern outer ring & center 3x3
+  for (let i = 0; i < 7; i++) {
+    assert.equal(encoded.matrix[0][i], 1);
+    assert.equal(encoded.matrix[6][i], 1);
+    assert.equal(encoded.matrix[i][0], 1);
+    assert.equal(encoded.matrix[i][6], 1);
+  }
+  assert.equal(encoded.matrix[3][3], 1);
+
+  const svg = qrSvg.renderQrSvg(sampleUrl, { size: 172, margin: 4 });
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(svg, /width="172" height="172"/);
+  assert.match(svg, /<path fill="#000000" d="M/);
 });

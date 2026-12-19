@@ -103,16 +103,32 @@ function createWindow() {
   win.on("closed", () => { win = null; });
 }
 
+function getTrayIcon() {
+  if (process.platform === "darwin") {
+    return nativeImage.createEmpty();
+  }
+  try {
+    const iconPath = path.join(__dirname, "build", "icon.png");
+    if (fs.existsSync(iconPath)) {
+      const img = nativeImage.createFromPath(iconPath);
+      if (!img.isEmpty()) return img.resize({ width: 18, height: 18 });
+    }
+  } catch (_) {}
+  return nativeImage.createEmpty();
+}
+
 function setupMenuBarTray() {
   if (tray) return;
   try {
-    tray = new Tray(nativeImage.createEmpty());
-    tray.setTitle("🎙");
+    tray = new Tray(getTrayIcon());
+    if (process.platform === "darwin") {
+      tray.setTitle("🎙");
+    }
     tray.setToolTip("Personal Interview Copilot");
     const rebuildMenu = () => Menu.buildFromTemplate([
       { label: "Personal Interview Copilot · Running", enabled: false },
       { type: "separator" },
-      { label: "Toggle Auto Listen (Mac Mic)", click: () => send("companion-control", { action: "toggle-listen" }) },
+      { label: "Toggle Auto Listen", click: () => send("companion-control", { action: "toggle-listen" }) },
       { label: "Send Sample Question", click: () => send("companion-control", { action: "run-sample" }) },
       { type: "separator" },
       {

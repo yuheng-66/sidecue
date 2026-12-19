@@ -275,7 +275,7 @@
     <div class="status-group">
       <span id="statusDot" class="status-dot"></span>
       <span id="statusTitle" class="status-title">連線中…</span>
-      <span id="deviceTag" class="device-tag">BlackHole 2ch</span>
+      <span id="deviceTag" class="device-tag">系統音訊</span>
     </div>
     <span id="staleText" class="stale-text">待命</span>
   </header>
@@ -391,7 +391,7 @@
     const status = payload.status || 'READY';
     const liveCaption = Boolean(payload.live_caption_active);
 
-    deviceTag.textContent = payload.audio_device_label || (payload.audio_source === 'mic' ? '麥克風' : 'BlackHole 2ch');
+    deviceTag.textContent = payload.audio_device_label || (payload.audio_source === 'mic' ? '麥克風' : '系統音訊');
     if (connState === 'live') updateHeaderDot('live', status, liveCaption);
 
     const statusTextMap = {
@@ -410,6 +410,12 @@
     }
 
     const metaParts = [];
+    if (typeof payload.stt_latency_ms === 'number' && payload.stt_latency_ms > 0) {
+      metaParts.push('STT ' + payload.stt_latency_ms + 'ms');
+    }
+    if (payload.is_partial_translation) {
+      metaParts.push('即時翻譯中');
+    }
     if (payload.model) metaParts.push(payload.model.replace(/^gemini-/, ''));
     if (typeof payload.latency_ms === 'number' && payload.latency_ms > 0) {
       metaParts.push((payload.latency_ms / 1000).toFixed(1) + 's');
@@ -533,7 +539,7 @@
     } catch (_) {
       if (!terminated) {
         updateHeaderDot('reconnecting', '', false);
-        showBanner('info', '暫時連不到 Mac，正在自動重連…');
+        showBanner('info', '暫時連不到桌面端，正在自動重連…');
       }
     }
   }
@@ -580,7 +586,7 @@
       updateStaleIndicator();
     });
     es.addEventListener('session-stopped', function () {
-      terminateSession('stopped', 'Mac 端服務已停止。');
+      terminateSession('stopped', '桌面端服務已停止。');
     });
     es.addEventListener('session-expired', function () {
       terminateSession('expired', 'Session Token 已更新，請掃描新的 QR Code。');
