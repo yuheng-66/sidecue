@@ -21,14 +21,14 @@ During fast-paced English interviews or technical meetings:
 
 ## Demo（展示）
 
-Live state flow rendered directly from [`lib/mobile-view.html`](./lib/mobile-view.html) (generic sample text, zero personal data):
+Full dual-screen setup demo (`1280×720` MP4 with synchronized synthesized English voice + GIF): a MacBook running a simulated Google Meet technical interviewer (Menu Bar `🎙` capturing `BlackHole 2ch`, audio-reactive speaking ring & equalizer) alongside a **mounted iPhone 16 Pro frame** on the screen edge rendering the real [`lib/mobile-view.html`](./lib/mobile-view.html) updates over Tailscale (generic sample text, zero personal data):
 
-![Personal Interview Copilot v0.2.1 Mobile Companion Demo](./assets/demo.gif)
+![Personal Interview Copilot v0.2.1 Dual-Screen Demo](./assets/demo.gif)
 
-- **Animated Demo Video (MP4)**: [`assets/demo.mp4`](./assets/demo.mp4)
-- **Single-Screen Final State Preview (PNG)**: [`assets/mobile-companion-preview.png`](./assets/mobile-companion-preview.png)
+- **Playable Demo Video with Voice (MP4, 1280×720)**: [`assets/demo.mp4`](./assets/demo.mp4)
+- **Dual-Screen Final State Preview (PNG, 1280×720)**: [`assets/mobile-companion-preview.png`](./assets/mobile-companion-preview.png)
 
-*Mobile Companion layout: Heard utterance + live `zh-TW` translation on top; 2–3 sentence ready-to-speak core answer + 3–5 extension keyword chips below — zero buttons, zero vertical scroll.*
+*Left: Mac running Google Meet with Menu Bar `🎙 BlackHole 2ch` capture. Right: mounted iPhone Safari displaying heard utterance + live `zh-TW` translation on top, and a 2–3 sentence ready-to-speak core answer + 4 extension keyword chips below — zero buttons, zero vertical scroll.*
 
 ---
 
