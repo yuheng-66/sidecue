@@ -371,19 +371,32 @@ test('CompanionServer: authenticated /api/control forwards allowlisted actions a
   }
 });
 
-test('CopilotProtocol: buildLiveTranslatePrompt, broader Flash thinkingBudget=0, and telemetry fields', () => {
+test('CopilotProtocol: buildLiveTranslatePrompt, safe thinkingBudget=0, timestamp noise clean, and telemetry fields', () => {
   const prompt = protocol.buildLiveTranslatePrompt('Could you describe the latency bottleneck?');
   assert.match(prompt, /Traditional Chinese/);
   assert.match(prompt, /Could you describe the latency bottleneck\?/);
 
-  for (const model of ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest']) {
+  const body31 = protocol.buildGeminiRequestBody({
+    model: 'gemini-3.1-flash-lite',
+    contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
+    expectJson: false
+  });
+  assert.deepEqual(body31.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+
+  // Models that return 400 INVALID_ARGUMENT with thinkingBudget=0 must omit thinkingConfig
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest']) {
     const body = protocol.buildGeminiRequestBody({
       model,
       contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       expectJson: false
     });
-    assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal('thinkingConfig' in body.generationConfig, false);
   }
+
+  assert.equal(
+    protocol.cleanTranscriptNoise('00:00:00.000 --> 00:00:01.000 Hello there'),
+    'Hello there'
+  );
 
   const sanitized = protocol.sanitizeFeedPayload({
     mode: 'caption-only',
