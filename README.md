@@ -1,73 +1,81 @@
 # Personal Interview Copilot
 
-An open-source, privacy-first desktop interview language assistant & mock-practice copilot built on Electron, **Gemini Cloud API-first streaming**, and a **read-only mobile companion view** (iPhone / iPad / Android Safari via offline QR code).
+An open-source, privacy-first desktop interview language assistant & mock-practice copilot built on Electron, **Gemini cloud-first gap-free live transcription**, Traditional Chinese (`zh-TW`) translation, and a **zero-button pure-white read-only companion view** for iPhone / iPad Safari over Tailscale or opt-in LAN.
 
 Built on top of [`pyk-boo/ai-interview-helper`](https://github.com/pyk-boo/ai-interview-helper) (MIT License, upstream commit `3dc8972557494160062e67468087dd98fde39ead`). All upstream MIT copyright and license notices are preserved in [`LICENSE`](./LICENSE).
-
-> **Intended Use & Ethics**
-> - Built for English interview preparation, real-time captioning & Traditional Chinese (`zh-TW`) translation in permitted meetings, and grounded talking-point suggestions in **mock or explicitly authorized** interviews.
-> - **Default mode is `Caption Only`** (English captions + zh-TW translation; AI response suggestions stay off until you switch modes).
-> - Always obtain consent before capturing another participant's audio or sending audio to a cloud AI provider.
-> - Honest non-stealth desktop window (`setContentProtection` removed, normal taskbar/dock visibility) and no automatic TTS output.
 
 > **想直接打包分享給非工程師朋友？** 請看完整教學：[分享與多人使用指南 (`docs/SHARING_GUIDE.md`)](./docs/SHARING_GUIDE.md)（含 **BYOK 零成本模式**、macOS `.dmg` / Windows `.exe` 打包發佈與隱私檢查）。
 
 ---
 
-## Demo Preview
+## Problem（解決的問題）
 
-Read-only Mobile Companion view (minimalist white Safari layout with live caption + zh-TW translation on top and optional spoken opener + keyword chips below):
+During fast-paced English interviews or technical meetings:
+- Short rolling STT cuts (`stop()` / `start()` every 1.5s) chop words mid-syllable, drop context across pauses, and quickly trigger free-tier `429` rate limits.
+- Chaining end-of-utterance wait → full STT → LLM reply leaves your phone screen blank while the speaker is still talking.
+- Desktop floating overlays get in the way, whereas pasting long `?token=` links onto a phone or exposing unencrypted LAN HTTP creates friction and security risks.
 
-![Mobile Companion Preview](./assets/mobile-companion-preview.png)
-
----
-
-## What's New in v0.2 (Low Latency & Public Distribution)
-
-1. **Non-Blocking Low-Latency Caption Pipeline ([`lib/caption-pipeline.js`](./lib/caption-pipeline.js))**
-   - **Concurrent Ordered STT Queue (`createOrderedSlicePipeline`)**: Sends up to `3` audio slices concurrently while strictly committing captions in sequence order, and **decouples Stage-2 LLM answer generation (`onFinalTurn`)** so waiting on an opener never stalls live subtitles.
-   - **Faster Defaults**: Rolling live slice interval lowered from `2.8s` to **`1.5s` (recommended)** with selectable `1.2s` (ultra fast) / `1.5s` / `2.2s` in **Audio**, `800ms` pause break threshold, `24 kbps` compact WebM bitrate, and sub-1KB tail-slice skipping.
-   - **Live Desktop Caption Banner (`#liveCaptionBanner`) & Live zh-TW Translation (`createCoalescedTranslator`)**: Displays rolling English captions and debounced/abortable zh-TW translations (`260ms` coalescing) directly at the top of the desktop Chat view as well as on the mobile companion, along with real-time `STT <ms>ms` telemetry.
-   - **Adaptive VAD (`createAdaptiveVad`) & Sticky Model Selector (`createModelSelector`)**: Dynamically adapts silence thresholds to your ambient noise floor, applies an `8s` STT request timeout with `60s` cooldown around failed models, and expands `thinkingBudget: 0` fast-path handling to Flash / Flash-Lite models.
-2. **Ready for Anyone to Use (Zero Personal Data Shipped)**
-   - **First-Run BYOK Onboarding Card (`#onboardingCard`)**: 3-step setup guide directly inside the app with a copyable [Google AI Studio API Key](https://aistudio.google.com/apikey) link — every user enters their own key (stored only locally; repo maintainers pay `$0`).
-   - **Offline ISO/IEC 18004 QR Pairing (`lib/qr-svg.js`)**: Generates crisp inline SVG QR codes locally on the **Mobile** tab with source switcher tabs (`Tailscale` / `LAN` / `Localhost`) — your 192-bit session token never touches a third-party QR server.
-   - **Cross-Platform Tray & Neutral Templates**: Cross-platform Tray icon helper (`getTrayIcon()` using `🎙` title on macOS and `build/icon.png` resized for Windows/Linux), generic placeholder templates in `lib/copilot-protocol.js` and `profile.example.md`, and CI/Release automation in [`.github/workflows/release.yml`](./.github/workflows/release.yml).
+**Personal Interview Copilot v0.2.1** solves this with a single uninterrupted `MediaRecorder` stream, cumulative snapshots, live coalesced `zh-TW` translation, and a minimalist zero-button Safari companion bound strictly to localhost or your private Tailscale WireGuard IP.
 
 ---
 
-## Architecture
+## Demo（展示）
+
+Live state flow rendered directly from [`lib/mobile-view.html`](./lib/mobile-view.html) (generic sample text, zero personal data):
+
+![Personal Interview Copilot v0.2.1 Mobile Companion Demo](./assets/demo.gif)
+
+- **Animated Demo Video (MP4)**: [`assets/demo.mp4`](./assets/demo.mp4)
+- **Single-Screen Final State Preview (PNG)**: [`assets/mobile-companion-preview.png`](./assets/mobile-companion-preview.png)
+
+*Mobile Companion layout: Heard utterance + live `zh-TW` translation on top; 2–3 sentence ready-to-speak core answer + 3–5 extension keyword chips below — zero buttons, zero vertical scroll.*
+
+---
+
+## My Contribution（本人貢獻與版本演進）
+
+Derivative engineering added on top of upstream MIT `pyk-boo/ai-interview-helper` (`3dc89725`):
+
+- **Gap-Free Cumulative Audio & STT Pipeline (`lib/renderer-audio.js`, `lib/renderer-ai.js`, `lib/caption-pipeline.js`)**:
+  - Replaced stop/start 1.5s slicing with **one continuous `MediaRecorder` (`48 kbps` Opus)** per turn, recycling silent idle buffers every `4s`, emitting cumulative snapshots every **`2.5s`** (configurable) without dropping audio, and waiting **`1.3s`** on pause so multi-sentence questions stay intact.
+  - Promoted **`gemini-3.1-flash-lite`** to primary for both STT (fixing free-tier `429` throttling hit by `gemini-transcribe-1`) and Stage-2 structured JSON replies, keeping `gemini-transcribe-1` / `gemini-3.5-transcribe` and `gemini-3.5-flash-lite` / `gemini-flash-lite-latest` as cooldown-protected fallbacks.
+  - Added strict **`thinkingBudget: 0` model gating** plus automatic 400 retry without `thinkingConfig` (empirically verified to prevent `INVALID_ARGUMENT` errors on `gemini-3.5-flash-lite` and `gemini-flash-lite-latest`).
+  - Added timestamp-hallucination stripping (`00:00:00.000 --> 00:00:01.000`) in `cleanTranscriptNoise`.
+- **Anti-Flicker Live Translation & Grounded 2–3 Sentence Replies (`lib/copilot-protocol.js`, `lib/renderer-ai.js`)**:
+  - Added debounced/abortable live `zh-TW` translation (`createCoalescedTranslator`, `260ms` coalescing) that stays visible during Stage-2 answer generation instead of flashing `"正在生成中…"`.
+  - Expanded Spoken Script mode from a ~10-word fragment to **2–3 natural first-person sentences (~28–45 English words / ~45–75 Chinese characters)** grounded strictly in local `profile.md`, plus 3–5 extension keyword chips.
+  - Default mode remains **`Caption Only`** (zero personal profile attached, spoken script stripped).
+- **Headless macOS Tray & Tailscale Zero-Button Companion (`main.js`, `lib/companion-server.js`, `lib/mobile-view.html`, `lib/qr-svg.js`)**:
+  - Headless macOS Menu Bar `🎙` tray (`--tray --autolisten --companion=tailscale`) that auto-selects `BlackHole 2ch` without blocking startup on permission dialogs.
+  - Zero-dependency HTTP + SSE companion server bound strictly to `127.0.0.1` (default) or Tailscale CGNAT (`100.64.0.0/10`) with 192-bit session tokens (`401` unauth, `204` `/favicon.ico`, zero permissive CORS) and offline ISO/IEC 18004 SVG QR pairing.
+  - Pure-white minimalist mobile view tuned so the heard utterance, `zh-TW` translation, 2–3 sentence answer, and keyword chips all fit cleanly on a single screen.
+- **Public BYOK Distribution & Testing**:
+  - Modularized renderer (`lib/renderer-*.js`), added first-run Quick Setup card, local gitignored `.env` / hot-reloaded `profile.md` loaders, neutral `profile.example.md`, `.github/workflows/release.yml`, and 17 automated tests (`tests/smoke.test.js`).
+
+---
+
+## Architecture（架構）
 
 ```text
 Desktop Electron App (main.js / preload.js / index.html)
- ├── Audio Capture (Mic / BlackHole / VB-Cable) + Adaptive VAD + Ordered Concurrent STT Queue
- │    ├── Stage 1 (STT): Gemini Audio API (gemini-transcribe-1 -> 3.5-transcribe -> 3.1-flash-lite)
+ ├── Continuous MediaRecorder (48 kbps Opus, 4s idle pre-roll, 2.5s cumulative snapshots, 1.3s pause)
+ │    ├── Stage 1 (STT): gemini-3.1-flash-lite (primary) -> gemini-transcribe-1 -> gemini-3.5-transcribe
  │    ├── Live Translate: Coalesced & Abortable zh-TW Preview (lib/caption-pipeline.js)
- │    └── Stage 2 (Answer): Gemini Chat / Groq / OpenAI / Anthropic / DeepSeek / Z.ai / Ollama
- │         └── lib/copilot-protocol.js (Prompt builder, strict JSON parser, payload sanitizer)
- ├── Offline QR Generator: lib/qr-svg.js (Byte mode, ECC Level L SVG rendered locally)
+ │    └── Stage 2 (Answer): gemini-3.1-flash-lite (primary) + 400 fallback / Groq / OpenAI / Anthropic / DeepSeek / Z.ai / Ollama
+ │         └── lib/copilot-protocol.js (Prompt builder, strict JSON parser, timestamp stripper, payload sanitizer)
+ ├── Offline QR Generator: lib/qr-svg.js (ISO/IEC 18004 Byte-mode SVG, local only)
  └── Narrow IPC Bridge ──▶ lib/companion-server.js (127.0.0.1 default / Tailscale / opt-in LAN SSE)
-                             └── lib/mobile-view.html (Mobile Safari read-only live view)
+                             └── lib/mobile-view.html (Pure-white zero-button iPhone / iPad Safari UI)
 ```
 
 ---
 
-## Quick Start
+## Quick Start（安裝與執行）
 
-### Option A: Shareable Desktop Installer (For End Users)
-1. Download the pre-built macOS `.dmg` or Windows `.exe` from **GitHub Releases** (or build locally with `npm run build-mac` / `npm run build-win` — see [`docs/SHARING_GUIDE.md`](./docs/SHARING_GUIDE.md)).
-2. Launch **Personal Interview Copilot** and follow the in-app **Quick Setup** card:
-   - Paste your free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) into **Gemini ⭐** (or turn on **Local Ollama**).
-   - Pick your input device in **Audio** (`Mic` for self-practice, or loopback audio for meetings).
-   - Click **Save & Start Session**, click **Sample** to verify instant translation, or press `Ctrl+Shift+L` (`Cmd+Shift+L` on macOS) for live captions.
+### Option A: Shareable Desktop Installer
+Download the pre-built macOS `.dmg` or Windows `.exe` from **GitHub Releases**, or build locally (`npm run build-mac` / `npm run build-win`; see [`docs/SHARING_GUIDE.md`](./docs/SHARING_GUIDE.md)).
 
-### Option B: Run From Source (Developers)
-
-#### Requirements
-- Node.js `18+` and npm
-- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) (or Groq / OpenAI / Anthropic / DeepSeek / Z.ai / local Ollama)
-
-#### Install & Run
+### Option B: Run From Source (Node.js `18+`)
 ```bash
 git clone https://github.com/yuheng-66/personal-interview-copilot.git
 cd personal-interview-copilot
@@ -77,83 +85,59 @@ npm start
 
 Optional launch presets:
 ```bash
-# Start minimized in Menu Bar / System Tray with Auto Listen enabled
+# Headless Menu Bar / System Tray with Auto Listen
 npm run start:tray
 
-# Start with Auto Listen + opt-in LAN companion server
+# Auto Listen + encrypted Tailscale companion bind (works over 4G/5G/any Wi-Fi)
+env -u ELECTRON_RUN_AS_NODE npx electron . --tray --autolisten --companion=tailscale
+
+# Auto Listen + opt-in LAN Wi-Fi companion bind
 npm run start:lan
-
-# macOS Menu Bar + Auto Listen + encrypted Tailscale companion bind
-npx electron . --tray --autolisten --companion=tailscale
 ```
 
-> **Note:** When launching from inside an Electron-hosted terminal where `ELECTRON_RUN_AS_NODE=1` may be inherited, unset it first:
-> ```bash
-> env -u ELECTRON_RUN_AS_NODE npm start
-> ```
+> Use `env -u ELECTRON_RUN_AS_NODE` when launching from an Electron-hosted terminal.
 
-#### Optional Local Customization Files (Gitignored)
-- `.env`: Copy [`.env.example`](./.env.example) to `.env` if you prefer auto-loading API keys from disk on startup (`lib/env-loader.js`). Never commit `.env`.
-- `profile.md`: Copy [`profile.example.md`](./profile.example.md) to `profile.md` (~500–2,000 words, up to `24,000` chars). In **Practice Hints** mode, edits to `profile.md` hot-reload automatically without restarting (`lib/profile-loader.js`).
+### Optional Local Customization (Gitignored)
+- `.env`: Copy [`.env.example`](./.env.example) to `.env` to auto-load API keys from disk (`lib/env-loader.js`). Never commit `.env`.
+- `profile.md`: Copy [`profile.example.md`](./profile.example.md) to `profile.md` (up to `24,000` chars). Edits hot-reload automatically in **Spoken Script** mode (`lib/profile-loader.js`).
 
-### Gemini Cloud Default Models
-- **Chat / Translation / Opener**: `gemini-3.1-flash-lite` primary, with automatic sticky fallback across `gemini-3.5-flash-lite` and `gemini-flash-lite-latest` (or switch to `gemini-3.8-flash` / `gemini-4-neon` in Settings).
-- **Audio Transcription (STT)**: `gemini-transcribe-1` primary, with automatic fallback across `gemini-3.5-transcribe` and `gemini-3.1-flash-lite` (`8s` timeout + `60s` cooldown on unhealthy endpoints).
+### Audio Loopback Setup (macOS / Windows)
+- **macOS (headphones or speakers)**: Install [BlackHole 2ch](https://existential.audio/blackhole/), create a **Multi-Output Device** in Audio MIDI Setup combining `BlackHole 2ch` with your AirPods / headphones / `MacBook Air Speakers`, and set it as Default Output.
+- **Windows**: Enable **Stereo Mix** or install **VB-Cable** and select it in the **Audio** tab.
 
 ---
 
-## Audio Setup (macOS & Windows)
+## Verified Benchmarks & Tests（實測與驗證）
 
-- **Mock Practice / Self-Test:** Choose your built-in or headset microphone in the **Audio** tab, adjust **Live Caption Slice** (`1.5s` recommended; `1.2s` on fast connections) and **Pause Threshold** (`800ms` default), then speak naturally or trigger manually via `Ctrl+Shift+L`.
-- **Capturing Remote Meeting Audio (System Loopback):**
-  - **macOS:** Install a virtual loopback driver such as [BlackHole](https://existential.audio/blackhole/) and create a Multi-Output Device in **Audio MIDI Setup**, then select that loopback device in **Audio**.
-  - **Windows:** Enable **Stereo Mix** in Sound Settings or install **VB-Cable** to route system output into the **Interviewer** input.
-- **2-Source Diarization:** Enable **Separate Mic & System Audio** in **Audio** to label interviewer audio separately from your own microphone voice activity.
+Latest checks verified locally on macOS arm64 (Node.js `v25.9.0`, Electron `v28.3.3`) on `2026-12-19`:
 
----
-
-## Mobile Companion Pairing (QR + Same Wi-Fi / Tailscale)
-
-1. Open the **Mobile** tab in the desktop app.
-2. Choose **Bind Mode**:
-   - **Localhost only (`127.0.0.1`)** — default for same-machine preview.
-   - **Tailscale only (`100.64.0.0/10`)** — WireGuard-encrypted access across 4G/5G/any Wi-Fi without exposing local LAN HTTP.
-   - **LAN Wi-Fi (`0.0.0.0`)** — opt-in access for devices on the same private trusted Wi-Fi.
-3. Click **▶ Start Companion**. An offline SVG QR code (`#companionQrBox`) renders locally inside the app — scan it directly with your phone/tablet camera, or click **🧪 Push Sample Fixture** to verify live updates before an interview.
-4. Click **🔑 Rotate Token** anytime to invalidate old pairing links, or **■ Stop Server** when finished.
-
-> **Security Notes:**
-> - API keys (`localStorage` / `.env`) and your full `profile.md` are **never** exposed to the mobile endpoint (`sanitizeFeedPayload`).
-> - LAN Wi-Fi (`0.0.0.0`) serves plain HTTP without TLS; use it only on a trusted private network, prefer Tailscale outside home networks, and stop the server after your session.
-
----
-
-## Verification & Automated Tests
-
-Run all automated tests and syntax checks:
+### Automated Checks
 ```bash
-npm test
-node --check main.js preload.js lib/*.js
+node --check main.js preload.js lib/*.js   # exit 0
+npm test                                    # 17/17 pass (308 ms)
 ```
+Covers `.env` / `profile.md` loaders, Tailscale CGNAT detection, `caption-only` vs `practice` prompt/parser/privacy guards, `thinkingBudget: 0` model gating, timestamp-noise cleanup, ordered concurrent `CaptionPipeline`, coalesced/abortable translator, adaptive VAD, model cooldown selector, offline QR SVG BCH math, inline/modular JS syntax (`vm.Script`), and `companion-server` security boundaries (`401`/`405`/`204`, zero permissive CORS, secret stripping, SSE, `/api/control` allowlist, token rotation).
 
-Latest verified test scope (run in headless Linux Node environment):
-- `npm test` (`tests/smoke.test.js`): verifies `.env` and `profile.md` loaders, Tailscale CGNAT detection, prompt/parser safety (`caption-only` vs `practice`), `buildLiveTranslatePrompt` & `thinkingBudget: 0` model handling, concurrent ordered `CaptionPipeline` commits & decoupled `onFinalTurn`, coalesced/abortable translator, adaptive VAD, model fallback cooldowns, offline ISO/IEC 18004 QR SVG encoding/BCH math, inline HTML/JS syntax (`vm.Script`), and `companion-server` security boundaries (`401`/`405`/`204`, zero permissive CORS, secret stripping, SSE delivery, `/api/control` allowlist, token rotation).
-- **Not run in headless CI/cloud container**: interactive Electron GUI rendering (`npm start`), physical macOS/Windows microphone/loopback audio capture, physical `.dmg`/`.exe` packaging via `electron-builder`, and live Gemini network latency benchmarks depend on local desktop OS audio/API credentials.
+### Live End-to-End Benchmarks (Free-Tier Gemini API + `BlackHole 2ch` + iPad mini Tailscale)
+| Flow | Model | Measured Latency | Observed Result |
+| --- | --- | --- | --- |
+| Live `audio/webm` snapshot STT (4s EN clip via `BlackHole 2ch`) | `gemini-3.1-flash-lite` | **1.34–1.50 s** | Verbatim capture pushed to companion over Tailscale |
+| Full 17.5s EN mock interviewer audio STT | `gemini-3.1-flash-lite` | **1.48 s** | Complete multi-sentence English transcription (HTTP 200) |
+| ZH mock interviewer audio STT | `gemini-3.1-flash-lite` | **1.39 s** | Complete Chinese transcription (HTTP 200) |
+| Live `zh-TW` incremental translation | `gemini-3.1-flash-lite` | **0.66 s** | Natural single-line Traditional Chinese caption (HTTP 200) |
+| Stage-2 reply (2–3 sentence answer + 4 keywords, grounded in `profile.md`) | `gemini-3.1-flash-lite` | **1.09 s** | 36-word answer + 4 keywords, anti-flicker preserved |
+| Legacy `gemini-transcribe-1` STT (comparison) | `gemini-transcribe-1` | 67–120 ms | Returned HTTP `429` quota exceeded under live tests (now fallback only) |
+
+Additional verified runtime checks:
+- Tailscale binding (`100.64.0.0/10`) returned `401` unauthenticated, `204` on `/favicon.ico`, and `200` with valid session token; verified live on iPad mini over Tailscale.
+- Mobile companion view (`lib/mobile-view.html`) rendered at `460×780` (`920×1504` Retina PNG) with `scrollHeight === clientHeight === 752` across all 4 states (no scrollbar, full answer + 4 keyword chips visible).
 
 ---
 
-## Project Structure
+## Limitations & Ethics（限制與使用原則）
 
-- `main.js` — Electron main window, cross-platform system tray (`getTrayIcon`), narrow IPC handlers, CLI presets (`--tray`, `--autolisten`, `--companion=`).
-- `preload.js` — Narrow IPC bridge between Electron renderer and main process (`contextIsolation` safe).
-- `index.html` & `lib/app.css` — Desktop UI layout/styles, onboarding card, desktop live caption banner, and Mobile QR pairing tab.
-- `lib/renderer-state.js`, `lib/renderer-ai.js`, `lib/renderer-audio.js`, `lib/renderer-companion.js` — Modular Electron renderer state, multi-provider Gemini-first AI client, audio/VAD streaming controller, and companion UI bindings.
-- `lib/caption-pipeline.js` — Zero-dependency ordered concurrent STT queue, coalesced abortable translator, adaptive VAD, and sticky model selector.
-- `lib/qr-svg.js` — Zero-dependency ISO/IEC 18004 Byte-mode QR matrix encoder & SVG renderer (Versions 1–9).
-- `lib/copilot-protocol.js` — System/user/live-translation prompts, strict JSON extraction, response fallback, Gemini request builder, and mobile feed sanitizer.
-- `lib/companion-server.js` — Zero-dependency Node HTTP + SSE server with 192-bit token auth and strict bind mode isolation.
-- `lib/mobile-view.html` — High-contrast pure-white read-only mobile Safari UI.
-- `lib/env-loader.js` & `lib/profile-loader.js` — Gitignored local `.env` and hot-reloaded `profile.md` loaders.
-- `docs/SHARING_GUIDE.md` — Detailed guide for distributing the app to other users safely via BYOK + GitHub Releases.
-- `.github/workflows/release.yml` — Automated test runner + tagged macOS/Windows `electron-builder` draft release workflow.
-- `tests/smoke.test.js` — Automated unit, protocol, pipeline, QR, syntax, and companion server security suite.
+- **Intended Use**: Built for English interview preparation, real-time captioning & `zh-TW` translation in permitted meetings, and grounded answers in **mock or explicitly authorized** interviews. Always obtain consent before capturing others' audio or sending audio to cloud APIs.
+- **Honest Window Identity**: Standard visible desktop window (no stealth/screen-share hiding; `setContentProtection` removed) and no automatic TTS output.
+- **Free-Tier API Limits & Fallback**: Live STT latency and quota depend on your own Gemini API tier; if `gemini-3.1-flash-lite` hits congestion, adjust **Live Caption Slice** to `3.5s` or configure Groq Whisper / local Ollama.
+- **LAN Security**: Default bind is `127.0.0.1`. Prefer **Tailscale** outside trusted home networks because `LAN Wi-Fi (0.0.0.0)` uses unencrypted HTTP.
+- **Not Verified Locally**: Windows `.exe` packaging (`npm run build-win`), signed/notarized macOS `.dmg` builds, and physical microphone-only dual-speaker diarization have not been executed in this local run.

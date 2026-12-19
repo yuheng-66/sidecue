@@ -1,6 +1,6 @@
 {
   "name": "personal-interview-copilot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Gemini cloud-first real-time interview captioning, zh-TW translation & read-only mobile companion (MIT derivative of pyk-boo/ai-interview-helper).",
   "keywords": [
     "ai interview assistant",
