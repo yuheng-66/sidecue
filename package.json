@@ -1,7 +1,7 @@
 {
   "name": "personal-interview-copilot",
   "version": "0.2.1",
-  "description": "Gemini cloud-first real-time interview captioning, zh-TW translation & read-only mobile companion (MIT derivative of pyk-boo/ai-interview-helper).",
+  "description": "Real-time English interview captioning, zh-TW translation & zero-button iPhone/iPad Safari companion over Tailscale.",
   "keywords": [
     "ai interview assistant",
     "interview helper",
@@ -27,7 +27,7 @@
   "bugs": {
     "url": "https://github.com/yuheng-66/personal-interview-copilot/issues"
   },
-  "author": "yuheng-66 (forked from pyk-boo/ai-interview-helper)",
+  "author": "yuheng-66",
   "license": "MIT",
   "main": "main.js",
   "scripts": {
