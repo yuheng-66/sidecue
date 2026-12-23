@@ -1,5 +1,10 @@
 # SideCue
 
+![CI](https://github.com/yuheng-66/sidecue/actions/workflows/ci.yml/badge.svg)
+![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)
+![Electron](https://img.shields.io/badge/Desktop-Electron%20%2B%20Tailscale-47848F?logo=electron&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue)
+
 Real-time English interview captioning, Traditional Chinese (`zh-TW`) translation, and a zero-button iPhone / iPad Safari companion running headlessly from your Mac over Tailscale.
 
 ![SideCue Dual-Screen Demo](./assets/demo.gif)
