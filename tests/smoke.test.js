@@ -546,3 +546,44 @@ test('QrSvg: computes BCH format/version bits, finder patterns, and offline SVG 
   assert.match(svg, /width="172" height="172"/);
   assert.match(svg, /<path fill="#000000" d="M/);
 });
+
+test('CompanionServer: enforces strict Tailscale 100.64.0.0/10 CGNAT boundary checks', () => {
+  assert.equal(isTailscaleIPv4('100.63.255.255'), false);
+  assert.equal(isTailscaleIPv4('100.64.0.0'), true);
+  assert.equal(isTailscaleIPv4('100.127.255.255'), true);
+  assert.equal(isTailscaleIPv4('100.128.0.0'), false);
+  assert.equal(isTailscaleIPv4('192.168.1.10'), false);
+  assert.equal(isTailscaleIPv4('not-an-ip'), false);
+});
+
+test('CopilotProtocol: recovers safely from markdown-fenced and malformed JSON responses', () => {
+  const fenced = '```json\n{"question_en":"Tell me about your BLE work","translation_zh_tw":"請介紹你的 BLE 專案","spoken_script":"I led the BLE audio pipeline.","keywords":["BLE","ADPCM"]}\n```';
+  const parsed = protocol.parseCopilotResponse(fenced, { mode: 'practice', fallbackQuestionEn: 'Fallback' });
+  assert.equal(parsed.translation_zh_tw, '請介紹你的 BLE 專案');
+  assert.match(parsed.spoken_script, /BLE audio pipeline/);
+  assert.deepEqual(parsed.keywords, ['BLE', 'ADPCM']);
+  assert.equal(parsed.parse_fallback, false);
+
+  const broken = protocol.parseCopilotResponse('{not valid json at all', { mode: 'caption-only', fallbackQuestionEn: 'Hello?' });
+  assert.equal(broken.spoken_script, '');
+  assert.deepEqual(broken.keywords, []);
+  assert.equal(broken.parse_fallback, true);
+});
+
+test('CaptionPipeline: drops stale-epoch in-flight slices after resetEpoch', async () => {
+  const committed = [];
+  let releaseFirst = null;
+  const pipe = captionPipeline.createOrderedSlicePipeline({
+    maxConcurrency: 2,
+    transcribe: () => new Promise((resolve) => { releaseFirst = () => resolve('stale text'); }),
+    onPartialCommit: (entry) => committed.push(entry.text),
+    onFinalTurn: () => {}
+  });
+
+  const pending = pipe.enqueue({ id: 1 }, true, 0);
+  await new Promise((r) => setTimeout(r, 10));
+  pipe.resetEpoch(1);
+  if (releaseFirst) releaseFirst();
+  await pending;
+  assert.deepEqual(committed, []);
+});

@@ -9,7 +9,7 @@ Real-time English interview captioning, Traditional Chinese (`zh-TW`) translatio
 
 ![SideCue Dual-Screen Demo](./assets/demo.gif)
 
-**[▶ Watch Demo Video with Audio (1280×720 MP4)](./assets/demo.mp4)** · **[HD Still Preview](./assets/mobile-companion-preview.png)**
+**[🌐 Try Interactive Web Simulator](https://yuheng-66.github.io/sidecue/)** · **[▶ Watch Demo Video with Audio (1280×720 MP4)](./assets/demo.mp4)** · **[Architecture & Security](./docs/ARCHITECTURE.md)**
 
 *Dual-screen setup demo (synthesized English voice & generic text): Mac running Google Meet with Menu Bar `🎙 BlackHole 2ch` capture, plus an iPhone mounted on the screen edge receiving live updates over Tailscale.*
 
@@ -69,7 +69,7 @@ Mac Desktop (Electron · Menu Bar 🎙 · BlackHole 2ch)
 | Live `zh-TW` incremental translation | `gemini-3.1-flash-lite` | **0.66 s** |
 | 2–3 sentence answer (36 words) + 4 keywords | `gemini-3.1-flash-lite` | **1.09 s** |
 
-Automated checks: `node --check main.js preload.js lib/*.js` (exit `0`) · `npm test` (**17/17 pass**).
+Automated checks: `node --check main.js preload.js lib/*.js` (exit `0`) · `npm test` (**20/20 pass**).
 
 ---
 
