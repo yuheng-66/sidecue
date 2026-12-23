@@ -5,7 +5,7 @@
 ![Electron](https://img.shields.io/badge/Desktop-Electron%20%2B%20Tailscale-47848F?logo=electron&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
 
-Real-time English interview captioning, Traditional Chinese (`zh-TW`) translation, and a zero-button iPhone / iPad Safari companion running headlessly from your Mac over Tailscale.
+Real-time bilingual meeting & lecture captioning (`EN → zh-TW`) and a zero-button iPhone / iPad Safari companion running headlessly from your Mac over Tailscale.
 
 ![SideCue Dual-Screen Demo](./assets/demo.gif)
 
@@ -18,7 +18,7 @@ Real-time English interview captioning, Traditional Chinese (`zh-TW`) translatio
 ## Key Features
 
 - **Gap-free continuous capture**: Single `48 kbps` Opus `MediaRecorder` stream with `2.5s` cumulative live snapshots and `1.3s` pause finalization — no mid-word cuts.
-- **Anti-flicker translation & ready-to-speak answers**: Uses `gemini-3.1-flash-lite` (with safe `thinkingBudget` gating & `400` fallback) to push live `zh-TW` captions and 2–3 grounded first-person sentences (~28–45 words) plus 3–5 extension keywords.
+- **Anti-flicker translation & optional speaking practice**: Uses `gemini-3.1-flash-lite` (with safe `thinkingBudget` gating & `400` fallback) to push live `zh-TW` captions, plus an optional Practice Mode for concise 2–3 sentence speaking prompts and 3–5 keywords grounded in local notes.
 - **Headless Mac + zero-button mobile UI**: Runs quietly in the macOS Menu Bar (`🎙`), streams over WireGuard-encrypted Tailscale (`192-bit` token, `401` unauth, offline SVG QR), and fits cleanly on a single white Safari screen with zero scrolling.
 - **Local-first BYOK privacy**: API keys (`.env`) and hot-reloaded `profile.md` stay strictly on your machine; defaults to `Caption Only` mode.
 
@@ -64,10 +64,10 @@ Mac Desktop (Electron · Menu Bar 🎙 · BlackHole 2ch)
 
 | Flow | Model | Latency |
 | --- | --- | --- |
-| Full 17.5s EN mock interview STT | `gemini-3.1-flash-lite` | **1.48 s** |
-| ZH mock interview STT | `gemini-3.1-flash-lite` | **1.39 s** |
+| Full 17.5s EN seminar speech STT | `gemini-3.1-flash-lite` | **1.48 s** |
+| ZH technical talk STT | `gemini-3.1-flash-lite` | **1.39 s** |
 | Live `zh-TW` incremental translation | `gemini-3.1-flash-lite` | **0.66 s** |
-| 2–3 sentence answer (36 words) + 4 keywords | `gemini-3.1-flash-lite` | **1.09 s** |
+| Practice-mode summary prompt (36 words) + 4 keywords | `gemini-3.1-flash-lite` | **1.09 s** |
 
 Automated checks: `node --check main.js preload.js lib/*.js` (exit `0`) · `npm test` (**20/20 pass**).
 
@@ -75,6 +75,6 @@ Automated checks: `node --check main.js preload.js lib/*.js` (exit `0`) · `npm 
 
 ## Notes & License
 
-Intended for mock interview practice and consented meetings only (visible window, no automatic TTS). Prefer Tailscale over unencrypted LAN HTTP outside trusted home networks.
+Intended for live bilingual accessibility in consented meetings, seminars, and personal speaking practice (visible window, no automatic TTS). Prefer Tailscale over unencrypted LAN HTTP outside trusted home networks.
 
 Released under the [MIT License](./LICENSE).

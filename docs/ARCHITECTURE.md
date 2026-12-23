@@ -1,6 +1,6 @@
 # SideCue Architecture & Security Design
 
-SideCue is a local-first, low-latency interview captioning, translation, and practice companion built on Electron (macOS / Windows) with a zero-button iPhone / iPad Safari display streamed over WireGuard-encrypted Tailscale.
+SideCue is a local-first, low-latency bilingual meeting & lecture captioner built on Electron (macOS / Windows) with a zero-button iPhone / iPad Safari display streamed over WireGuard-encrypted Tailscale.
 
 ---
 
